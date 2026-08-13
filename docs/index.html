@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#17324d" />
+  <title>海之间｜濑户内海 12 日慢旅行</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --ink: #183047;
+      --sea: #17324d;
+      --sea-2: #294f68;
+      --orange: #e58a3a;
+      --coral: #d86f5d;
+      --olive: #66745a;
+      --paper: #f4ecde;
+      --paper-2: #fbf7ef;
+      --line: rgba(24,48,71,.16);
+      --muted: #6c777b;
+      --shadow: 0 18px 60px rgba(18,37,53,.16);
+      --safe-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(229,138,58,.10), transparent 28%),
+        radial-gradient(circle at 80% 80%, rgba(41,79,104,.12), transparent 30%),
+        #dcd7cd;
+      font-family: "Hiragino Sans GB", "PingFang SC", "Yu Gothic", "Noto Sans CJK SC", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    a { color: inherit; }
+
+    .app {
+      position: relative;
+      width: min(100%, 560px);
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      isolation: isolate;
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .38;
+      z-index: 20;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(100,72,43,.025) 0, rgba(100,72,43,.025) 1px, transparent 1px, transparent 4px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0, rgba(255,255,255,.16) 1px, transparent 1px, transparent 6px);
+      mix-blend-mode: multiply;
+    }
+
+    .topbar {
+      position: absolute;
+      inset: 0 0 auto 0;
+      z-index: 40;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) 18px 0;
+      color: var(--paper-2);
+      background: linear-gradient(180deg, rgba(23,50,77,.94), rgba(23,50,77,.80));
+      border-bottom: 1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      letter-spacing: .08em;
+      font-family: "Yu Mincho", "Songti SC", serif;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      border: 1px solid rgba(255,255,255,.65);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #f3b561;
+      font-size: 10px;
+    }
+
+    .menu-btn {
+      border: 0;
+      border-radius: 99px;
+      padding: 7px 11px;
+      color: inherit;
+      background: rgba(255,255,255,.10);
+      letter-spacing: .05em;
+      cursor: pointer;
+    }
+
+    .pages { position: absolute; inset: 50px 0 0; }
+    .page {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      padding: 24px 20px calc(104px + var(--safe-bottom));
+      background:
+        radial-gradient(circle at 88% 4%, rgba(229,138,58,.10), transparent 18%),
+        linear-gradient(180deg, var(--paper-2), var(--paper));
+      scroll-behavior: smooth;
+    }
+    .page.active { display: block; animation: pageIn .28s ease both; }
+    @keyframes pageIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+
+    .folio {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      color: var(--coral);
+      font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .folio::after { content: ""; width: 52px; height: 1px; background: currentColor; opacity: .55; }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { font-family: "Yu Mincho", "Songti SC", "STSong", serif; }
+    h1 { margin-bottom: 10px; font-size: clamp(34px, 10vw, 52px); line-height: 1.08; letter-spacing: -.035em; }
+    h2 { margin-bottom: 8px; font-size: 29px; line-height: 1.18; letter-spacing: -.025em; }
+    h3 { margin-bottom: 10px; font-size: 18px; }
+    p { line-height: 1.75; }
+    .lede { margin-bottom: 22px; color: #50626d; font-size: 14px; line-height: 1.8; }
+
+    .date-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border: 1px solid rgba(216,111,93,.36);
+      border-radius: 999px;
+      color: #a4463d;
+      background: rgba(255,255,255,.42);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero {
+      position: relative;
+      margin: -24px -20px 22px;
+      min-height: 49vh;
+      overflow: hidden;
+      background: var(--sea);
+    }
+    .hero img { width: 100%; height: 49vh; object-fit: cover; object-position: 56% center; display: block; filter: saturate(.92) contrast(.98); }
+    .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(23,50,77,.02) 25%, rgba(23,50,77,.16) 70%, rgba(23,50,77,.68)); }
+    .hero-copy { position: absolute; z-index: 2; inset: auto 20px 20px; color: #fffaf0; text-shadow: 0 2px 20px rgba(12,31,47,.35); }
+    .hero-kicker { margin-bottom: 8px; color: #ffd19b; font: 700 12px/1.2 ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(37px, 11vw, 57px); }
+    .hero p { margin: 0; font-size: 13px; letter-spacing: .05em; }
+
+    .stamp-row, .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stamp-row { margin: 0 0 18px; }
+    .stamp {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: rgba(255,255,255,.42);
+      color: var(--sea-2);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .stamp.accent { color: #9d483c; border-color: rgba(216,111,93,.35); background: rgba(216,111,93,.08); }
+
+    .route {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 18px 15px 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,.48);
+      overflow: hidden;
+    }
+    .route::before { content: ""; position: absolute; left: 29px; top: 42px; bottom: 32px; width: 2px; background: linear-gradient(var(--coral), var(--orange), var(--sea-2)); }
+    .route-stop { position: relative; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; min-height: 54px; }
+    .route-dot { width: 14px; height: 14px; margin-left: 7px; border: 3px solid var(--paper-2); border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 1px rgba(24,48,71,.15); z-index: 1; }
+    .route-stop:nth-child(3) .route-dot, .route-stop:nth-child(4) .route-dot { background: var(--orange); }
+    .route-stop:nth-child(5) .route-dot, .route-stop:nth-child(6) .route-dot { background: var(--sea-2); }
+    .route-place { font-weight: 800; }
+    .route-sub { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .route-night { font: 700 11px/1 ui-monospace, monospace; color: var(--coral); }
+
+    .card {
+      margin: 14px 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.56);
+      box-shadow: 0 8px 24px rgba(22,44,59,.055);
+    }
+    .card.dark { color: #f9f2e5; border: 0; background: var(--sea); }
+    .card.dark .muted, .card.dark p { color: rgba(255,255,255,.74); }
+    .card.orange { border-color: rgba(229,138,58,.30); background: rgba(229,138,58,.09); }
+    .card.olive { border-color: rgba(102,116,90,.28); background: rgba(102,116,90,.09); }
+    .card h3 { display: flex; align-items: center; gap: 8px; }
+    .eyebrow { margin-bottom: 5px; color: var(--coral); font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; line-height: 1.65; }
+    .note { margin: 10px 0 0; padding-left: 12px; border-left: 3px solid var(--orange); color: #5a6568; font-size: 12px; line-height: 1.7; }
+
+    .timeline { position: relative; margin: 18px 0 22px; }
+    .timeline::before { content: ""; position: absolute; left: 49px; top: 9px; bottom: 9px; width: 1px; background: linear-gradient(var(--coral), rgba(23,50,77,.22)); }
+    .slot { position: relative; display: grid; grid-template-columns: 42px 1fr; gap: 18px; padding: 0 0 18px; }
+    .slot:last-child { padding-bottom: 0; }
+    .slot::before { content: ""; position: absolute; left: 44px; top: 6px; width: 11px; height: 11px; border: 3px solid var(--paper-2); border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 1px rgba(24,48,71,.13); }
+    .time { padding-top: 2px; color: var(--sea-2); font: 800 11px/1.2 ui-monospace, SFMono-Regular, monospace; }
+    .slot-body { min-width: 0; }
+    .slot-title { margin-bottom: 4px; font-size: 14px; font-weight: 850; }
+    .slot-copy { margin: 0; color: #5c696e; font-size: 12px; line-height: 1.65; }
+
+    .pick { display: grid; grid-template-columns: 29px 1fr; gap: 10px; padding: 11px 0; border-top: 1px dashed var(--line); }
+    .pick:first-of-type { border-top: 0; padding-top: 0; }
+    .pick:last-child { padding-bottom: 0; }
+    .pick-no { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid rgba(216,111,93,.42); border-radius: 50%; color: var(--coral); font: 800 10px/1 ui-monospace, monospace; }
+    .pick-title { margin-bottom: 3px; font-size: 13px; font-weight: 850; }
+    .pick-copy { margin: 0; color: #647075; font-size: 12px; line-height: 1.65; }
+
+    .food-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .food { padding: 12px; border-radius: 12px; background: rgba(229,138,58,.10); }
+    .food strong { display: block; margin-bottom: 4px; color: #874b23; font-size: 13px; }
+    .food span { color: #6a6b63; font-size: 11px; line-height: 1.5; }
+
+    .map-link, .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      color: var(--sea-2);
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(41,79,104,.28);
+    }
+    .map-link::after, .source-link::after { content: "↗"; color: var(--coral); }
+
+    .fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 14px 0; }
+    .fact { padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.45); }
+    .fact b { display: block; margin-bottom: 3px; font: 800 20px/1.1 "Yu Mincho", serif; color: var(--sea); }
+    .fact span { color: var(--muted); font-size: 11px; }
+
+    .verdict { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .score { flex: 0 0 auto; width: 72px; height: 72px; display: grid; place-items: center; border: 1px solid rgba(229,138,58,.55); border-radius: 50%; color: #f4b063; font: 800 24px/1 "Yu Mincho", serif; }
+
+    .nav {
+      position: absolute;
+      z-index: 50;
+      inset: auto 0 0;
+      padding: 9px 14px var(--safe-bottom);
+      color: var(--paper-2);
+      background: linear-gradient(180deg, rgba(23,50,77,.86), rgba(23,50,77,.98));
+      backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(255,255,255,.13);
+    }
+    .progress { height: 2px; margin: -9px -14px 9px; background: rgba(255,255,255,.12); }
+    .progress-bar { width: 0; height: 100%; background: linear-gradient(90deg, var(--coral), #f1bd6e); transition: width .25s ease; }
+    .nav-row { display: grid; grid-template-columns: 74px 1fr 74px; align-items: center; gap: 10px; }
+    .nav button { min-height: 38px; border: 1px solid rgba(255,255,255,.20); border-radius: 99px; color: inherit; background: rgba(255,255,255,.08); cursor: pointer; }
+    .nav button:disabled { opacity: .30; cursor: default; }
+    .page-meta { min-width: 0; text-align: center; }
+    .page-count { color: #f3b561; font: 700 10px/1.2 ui-monospace, monospace; letter-spacing: .15em; }
+    .page-name { overflow: hidden; margin-top: 3px; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; color: rgba(255,255,255,.76); }
+
+    .drawer {
+      position: absolute;
+      z-index: 80;
+      inset: 0;
+      display: none;
+      background: rgba(10,27,40,.58);
+      backdrop-filter: blur(8px);
+    }
+    .drawer.open { display: block; }
+    .drawer-panel {
+      position: absolute;
+      inset: 0 0 0 18%;
+      overflow-y: auto;
+      padding: max(28px, env(safe-area-inset-top)) 20px calc(28px + var(--safe-bottom));
+      color: var(--paper-2);
+      background: var(--sea);
+      box-shadow: -20px 0 60px rgba(0,0,0,.28);
+    }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .drawer h3 { margin: 0; font-size: 24px; }
+    .close-btn { width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.20); border-radius: 50%; color: #fff; background: transparent; cursor: pointer; }
+    .toc-btn { width: 100%; display: grid; grid-template-columns: 35px 1fr; gap: 10px; padding: 12px 0; text-align: left; color: inherit; border: 0; border-bottom: 1px solid rgba(255,255,255,.10); background: transparent; cursor: pointer; }
+    .toc-no { color: #f1ae63; font: 700 10px/1.2 ui-monospace, monospace; }
+    .toc-title { font-size: 13px; }
+
+    .source-list { padding: 0; margin: 0; list-style: none; }
+    .source-list li { padding: 12px 0; border-top: 1px dashed var(--line); }
+    .source-list li:first-child { border-top: 0; }
+    .source-list a { font-size: 12px; line-height: 1.5; text-decoration: none; }
+
+    .day-art {
+      position: relative;
+      margin: 14px 0 16px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border: 1px solid rgba(24,48,71,.14);
+      border-radius: 18px;
+      background: #e9dfcc;
+      box-shadow: 0 12px 34px rgba(22,44,59,.10);
+    }
+    .day-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .day-art::after { content: "今日绘景"; position: absolute; right: 10px; bottom: 9px; padding: 5px 8px; border-radius: 99px; color: #fffaf0; background: rgba(23,50,77,.74); font: 700 9px/1 ui-monospace, monospace; letter-spacing: .14em; }
+
+    .map-card {
+      position: relative;
+      margin: 14px 0 20px;
+      padding: 10px;
+      border: 1px solid rgba(24,48,71,.15);
+      border-radius: 18px;
+      background: rgba(255,255,255,.62);
+      box-shadow: 0 10px 30px rgba(22,44,59,.08);
+    }
+    .map-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 3px 10px; }
+    .map-head strong { display: block; font: 800 16px/1.25 "Yu Mincho", "Songti SC", serif; }
+    .map-head span { color: var(--muted); font-size: 10px; }
+    .map-actions { display: flex; gap: 6px; }
+    .map-action { padding: 7px 9px; border: 1px solid var(--line); border-radius: 99px; color: var(--sea-2); background: #fffaf0; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .journey-map { width: 100%; height: 270px; overflow: hidden; border-radius: 13px; background: #dfe6e2; z-index: 1; }
+    .route-overview {
+      position: relative;
+      height: 370px;
+      overflow: hidden;
+      border: 1px solid rgba(24,48,71,.10);
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 20% 28%, rgba(255,255,255,.70), transparent 34%),
+        linear-gradient(155deg, #d9e9ef 0%, #c8e0e9 100%);
+      isolation: isolate;
+    }
+    .route-overview::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      opacity: .26;
+      background-image: repeating-linear-gradient(0deg, rgba(23,50,77,.08) 0, rgba(23,50,77,.08) 1px, transparent 1px, transparent 5px);
+      mix-blend-mode: multiply;
+    }
+    .overview-land { position: absolute; z-index: 1; background: #f7f0e3; box-shadow: inset 0 0 0 1px rgba(24,48,71,.10); }
+    .overview-land.honshu { inset: -7% 9% 45% -9%; clip-path: polygon(0 2%, 100% 0, 96% 71%, 73% 77%, 55% 65%, 38% 77%, 18% 66%, 0 82%); }
+    .overview-land.shikoku { inset: 55% 29% -13% 4%; clip-path: polygon(7% 15%, 34% 2%, 69% 16%, 94% 44%, 76% 87%, 39% 78%, 8% 98%, 0 50%); }
+    .overview-land.kii { inset: 38% -8% -10% 72%; clip-path: polygon(22% 0, 100% 12%, 100% 100%, 48% 78%, 29% 42%); }
+    .overview-land.awaji { width: 20px; height: 61px; left: 76%; top: 49%; border-radius: 50% 42% 48% 45%; transform: rotate(19deg); }
+    .region-name { position: absolute; z-index: 2; color: rgba(24,48,71,.22); font: 800 10px/1 ui-monospace, monospace; letter-spacing: .18em; }
+    .region-name.honshu-name { left: 7%; top: 12%; }
+    .region-name.shikoku-name { left: 27%; bottom: 8%; }
+    .region-name.sea-name { right: 30%; top: 48%; color: rgba(23,74,98,.30); }
+    .overview-route-canvas { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+    .overview-stop { position: absolute; z-index: 5; transform: translate(-50%,-50%); }
+    .overview-stop .pin {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 4px solid #fffaf0;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--sea);
+      box-shadow: 0 3px 12px rgba(18,43,59,.30), 0 0 0 1px rgba(24,48,71,.18);
+      font: 900 10px/1 ui-monospace, monospace;
+    }
+    .overview-stop.ferry .pin { background: #2d7f9d; }
+    .overview-stop.gateway .pin { background: var(--coral); }
+    .overview-stop.is-visited .pin { color: #604214; background: #f5bf52; animation: sparkle 1.8s ease-in-out infinite; }
+    .overview-label {
+      position: absolute;
+      width: max-content;
+      max-width: 128px;
+      padding: 5px 7px;
+      border: 1px solid rgba(24,48,71,.10);
+      border-radius: 9px;
+      color: var(--ink);
+      background: rgba(255,250,240,.92);
+      box-shadow: 0 6px 16px rgba(31,57,71,.10);
+      text-align: left;
+      line-height: 1.2;
+    }
+    .overview-label strong { display: block; font-size: 12px; }
+    .overview-label small { display: block; margin-top: 3px; color: #758085; font-size: 9px; font-weight: 700; }
+    .overview-label.above-left { right: 20px; bottom: 17px; }
+    .overview-label.above-right { left: 20px; bottom: 17px; }
+    .overview-label.below-left { right: 20px; top: 17px; }
+    .overview-label.below-right { left: 20px; top: 17px; }
+    .overview-label.side-left { right: 22px; top: -10px; }
+    .overview-label.side-right { left: 22px; top: -10px; }
+    .overview-flight {
+      position: absolute;
+      z-index: 6;
+      right: 13px;
+      bottom: 12px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      color: #fff9ef;
+      background: rgba(23,50,77,.88);
+      font: 800 9px/1.45 ui-monospace, monospace;
+      letter-spacing: .04em;
+    }
+    .route-summary-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; padding: 10px 3px 2px; }
+    .route-summary-item { min-width: 0; padding: 8px 5px; border-radius: 9px; text-align: center; background: rgba(255,255,255,.52); }
+    .route-summary-item b { display: block; color: var(--sea); font: 800 11px/1.2 "Yu Mincho", serif; }
+    .route-summary-item span { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; line-height: 1.25; }
+    .stay-overview {
+      margin: 18px 0 22px;
+      padding: 17px 16px 15px;
+      border: 1px solid rgba(102,116,90,.28);
+      border-radius: 18px;
+      background: rgba(102,116,90,.08);
+    }
+    .stay-overview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .stay-overview-head h3 { margin: 0 0 4px; }
+    .stay-overview-head p { margin: 0; color: #68736e; font-size: 10px; line-height: 1.5; }
+    .stay-overview-badge { flex: 0 0 auto; padding: 7px 9px; border-radius: 99px; color: #fffaf0; background: var(--olive); font: 800 9px/1 ui-monospace, monospace; }
+    .stay-list { position: relative; display: grid; gap: 0; }
+    .stay-list::before { content: ""; position: absolute; left: 68px; top: 14px; bottom: 14px; width: 1px; background: linear-gradient(var(--coral),var(--orange),var(--olive)); }
+    .stay-row { position: relative; display: grid; grid-template-columns: 58px 18px 1fr auto; gap: 9px; align-items: center; min-height: 53px; border-top: 1px dashed rgba(24,48,71,.12); }
+    .stay-row:first-child { border-top: 0; }
+    .stay-date { color: var(--sea-2); font: 800 10px/1.35 ui-monospace, monospace; }
+    .stay-dot { z-index: 1; width: 11px; height: 11px; border: 3px solid #f6efe3; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 1px rgba(24,48,71,.15); }
+    .stay-row:nth-child(3) .stay-dot, .stay-row:nth-child(4) .stay-dot { background: var(--orange); }
+    .stay-row:nth-child(5) .stay-dot, .stay-row:nth-child(6) .stay-dot { background: var(--olive); }
+    .stay-place strong { display: block; font-size: 13px; }
+    .stay-place span { display: block; margin-top: 3px; color: #737d79; font-size: 9px; line-height: 1.35; }
+    .stay-night { color: var(--coral); font: 800 10px/1 ui-monospace, monospace; white-space: nowrap; }
+    .booking-note { margin: 10px 0 0; padding: 9px 10px; border-radius: 10px; color: #65716b; background: rgba(255,255,255,.56); font-size: 10px; line-height: 1.55; }
+
+    .trip-context {
+      margin: -4px 0 15px;
+      padding: 12px;
+      border: 1px solid rgba(24,48,71,.14);
+      border-radius: 14px;
+      background: rgba(255,255,255,.52);
+      box-shadow: 0 7px 20px rgba(22,44,59,.05);
+    }
+    .trip-context-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; }
+    .trip-day-index { color: var(--coral); font: 800 9px/1 ui-monospace, monospace; letter-spacing: .08em; }
+    .trip-stay { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 850; }
+    .trip-change { padding: 5px 7px; border-radius: 99px; color: #fff; background: var(--sea-2); font-size: 8px; font-weight: 800; white-space: nowrap; }
+    .trip-change.same { color: #52614b; background: rgba(102,116,90,.16); }
+    .trip-stay-detail { margin: 6px 0 9px; color: #6d7779; font-size: 9px; line-height: 1.45; }
+    .trip-mini { display: flex; gap: 3px; height: 27px; }
+    .trip-mini-seg { min-width: 0; display: grid; place-items: center; align-content: center; border-radius: 6px; color: #6d7779; background: rgba(24,48,71,.07); line-height: 1; }
+    .trip-mini-seg b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; }
+    .trip-mini-seg small { margin-top: 3px; font: 700 7px/1 ui-monospace, monospace; }
+    .trip-mini-seg.active { color: #fffaf0; background: var(--sea); box-shadow: 0 3px 10px rgba(23,50,77,.22); }
+    .map-caption { padding: 9px 3px 1px; color: #5d6b70; font-size: 11px; line-height: 1.6; }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 9px 3px 0; color: #59696f; font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-line { width: 18px; height: 3px; border-radius: 99px; background: var(--sea); }
+    .legend-line.ferry { background: #2d7f9d; }
+    .legend-line.walk { background: var(--orange); }
+    .legend-spark { width: 10px; height: 10px; border-radius: 50%; background: #f5b942; box-shadow: 0 0 0 4px rgba(245,185,66,.18), 0 0 12px #f5b942; }
+    .map-offline { height: 100%; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.7; background: linear-gradient(135deg,#edf1ec,#dce5e4); }
+    .leaflet-container { font-family: inherit; }
+    .leaflet-control-attribution { font-size: 7px !important; }
+    .map-pin-wrap { background: transparent; border: 0; }
+    .map-pin { position: relative; width: 27px; height: 27px; display: grid; place-items: center; border: 2px solid #fffaf0; border-radius: 50% 50% 50% 8px; color: #fff; background: var(--sea); box-shadow: 0 4px 12px rgba(16,38,54,.28); transform: rotate(-45deg); }
+    .map-pin span { font: 800 10px/1 ui-monospace, monospace; transform: rotate(45deg); }
+    .map-pin.ferry { background: #2d7f9d; }
+    .map-pin.visited { color: #503318; background: #f5b942; animation: sparkle 1.8s ease-in-out infinite; }
+    @keyframes sparkle { 0%,100% { box-shadow: 0 0 0 0 rgba(245,185,66,.25), 0 4px 12px rgba(16,38,54,.25); } 50% { box-shadow: 0 0 0 9px rgba(245,185,66,0), 0 0 20px rgba(245,185,66,.95); } }
+    .leaflet-popup-content { margin: 10px 12px; font-size: 12px; }
+
+    .visited-panel { margin: 16px 0 22px; padding: 16px; border: 1px solid rgba(229,138,58,.28); border-radius: 18px; background: rgba(229,138,58,.08); }
+    .visited-panel h3 { margin-bottom: 5px; }
+    .visited-panel p { margin-bottom: 12px; color: #687174; font-size: 11px; line-height: 1.6; }
+    .visited-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+    .visited-tag { position: relative; padding: 8px 10px; border: 1px solid rgba(24,48,71,.16); border-radius: 99px; color: #637077; background: rgba(255,255,255,.56); font-size: 11px; cursor: pointer; }
+    .visited-tag.on { color: #69430f; border-color: rgba(229,138,58,.55); background: #f7d990; box-shadow: 0 0 16px rgba(245,185,66,.42); }
+    .visited-tag.on::before { content: "✦"; margin-right: 4px; }
+
+    .route-tools { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 10px; }
+    .tool-btn { padding: 8px 11px; border: 1px solid rgba(24,48,71,.18); border-radius: 99px; color: var(--sea-2); background: rgba(255,255,255,.65); font-size: 11px; font-weight: 800; cursor: pointer; }
+    .tool-btn.primary { color: #fff; border-color: var(--sea); background: var(--sea); }
+    .tool-btn.danger { color: #9c5145; }
+    .timeline.editing .time, .timeline.editing .slot-title, .timeline.editing .slot-copy { border-radius: 5px; outline: 1px dashed rgba(216,111,93,.58); background: rgba(255,255,255,.62); }
+    .timeline.editing .time:focus, .timeline.editing .slot-title:focus, .timeline.editing .slot-copy:focus { outline: 2px solid rgba(229,138,58,.72); }
+    .slot-controls { display: none; position: absolute; right: 0; top: -3px; gap: 3px; z-index: 3; }
+    .timeline.editing .slot-controls { display: flex; }
+    .slot-control { width: 25px; height: 25px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; color: var(--sea-2); background: #fffaf0; font-size: 11px; cursor: pointer; }
+    .timeline.editing .slot-body { padding-right: 84px; }
+
+    .personal-notes { margin: 20px 0; padding: 16px; border: 1px solid rgba(102,116,90,.28); border-radius: 18px; background: rgba(102,116,90,.08); }
+    .personal-notes h3 { margin-bottom: 5px; }
+    .personal-notes > p { margin-bottom: 12px; color: #65716b; font-size: 11px; line-height: 1.6; }
+    .note-form { display: grid; grid-template-columns: 92px 1fr auto; gap: 6px; }
+    .note-form select, .note-form input { min-width: 0; height: 38px; padding: 0 9px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: rgba(255,255,255,.78); font: inherit; font-size: 11px; }
+    .note-add { width: 38px; height: 38px; border: 0; border-radius: 10px; color: #fff; background: var(--olive); font-size: 20px; cursor: pointer; }
+    .note-list { display: grid; gap: 7px; margin-top: 10px; }
+    .note-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 7px; padding: 9px 10px; border-radius: 10px; background: rgba(255,255,255,.62); }
+    .note-source { padding: 4px 6px; border-radius: 99px; color: #76503a; background: rgba(229,138,58,.14); font-size: 9px; font-weight: 800; }
+    .note-text { min-width: 0; overflow-wrap: anywhere; color: #40545e; font-size: 11px; text-decoration: none; }
+    .note-remove { width: 25px; height: 25px; border: 0; border-radius: 50%; color: #9b5c52; background: rgba(216,111,93,.10); cursor: pointer; }
+    .note-empty { padding: 10px 0 2px; color: #7b8581; font-size: 11px; }
+
+    @media (max-width: 390px) {
+      .note-form { grid-template-columns: 84px 1fr 38px; }
+      .route-overview { height: 345px; }
+      .overview-label { max-width: 112px; padding: 4px 6px; }
+      .overview-label strong { font-size: 11px; }
+      .overview-label small { font-size: 8px; }
+    }
+
+    @media (min-width: 561px) {
+      body { padding: 18px; }
+      .app { height: calc(100dvh - 36px); border-radius: 22px; }
+      .topbar { border-radius: 22px 22px 0 0; }
+    }
+    @media (max-width: 350px) {
+      .page { padding-left: 16px; padding-right: 16px; }
+      .hero { margin-left: -16px; margin-right: -16px; }
+      .food-grid { grid-template-columns: 1fr; }
+      .nav-row { grid-template-columns: 66px 1fr 66px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+    @media print {
+      body { background: #fff; }
+      .app { width: 100%; height: auto; box-shadow: none; }
+      .topbar, .nav, .drawer { display: none !important; }
+      .pages { position: static; }
+      .page { position: static; display: block !important; overflow: visible; min-height: 100vh; page-break-after: always; padding: 28px; }
+      .hero { min-height: 45vh; }
+      .hero img { height: 45vh; }
+      .journey-map { height: 320px; }
+      .route-tools, .note-form, .note-remove, .map-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">海</span><span>海之间 · 瀬戸内</span></div>
+      <button class="menu-btn" id="menuBtn" aria-label="打开目录" aria-expanded="false">目录</button>
+    </header>
+
+    <div class="pages" id="pages">
+      <section class="page active" data-title="旅程总览" aria-label="旅程总览">
+        <div class="hero">
+          <img src="setouchi-hero.png" alt="原创手绘濑户内海旅行地图，包含尾道坡道、渡轮、岛屿、灯塔、橄榄树与大阪街区" />
+          <div class="hero-copy">
+            <div class="hero-kicker">Slow travel · 2026</div>
+            <h1>海之间</h1>
+            <p>上海往返 · 濑户内海 12 日深度旅行</p>
+          </div>
+        </div>
+
+        <div class="stamp-row">
+          <span class="stamp accent">9.24 Thu — 10.5 Mon</span>
+          <span class="stamp">12天 · 11晚</span>
+          <span class="stamp">海岛 × 港町 × 城市</span>
+        </div>
+
+        <h2>一条不追景点、<br>只追海风的路线</h2>
+        <p class="lede">从关西机场落地，经大阪、尾道、高松与小豆岛绕行濑户内海，再回大阪收尾。路线图按真实地理方向简化，重点展示旅行顺序、日期和住宿晚数。</p>
+
+        <div class="map-card">
+          <div class="map-head">
+            <div><strong>一眼看懂全程路线</strong><span>陆路主线＋三段离岛船程</span></div>
+          </div>
+          <div class="route-overview" id="routeOverview" aria-label="关西机场、大阪、尾道、高松、小豆岛的十二日路线概览">
+            <div class="overview-land honshu"></div>
+            <div class="overview-land shikoku"></div>
+            <div class="overview-land kii"></div>
+            <div class="overview-land awaji"></div>
+            <span class="region-name honshu-name">本州</span>
+            <span class="region-name shikoku-name">四国</span>
+            <span class="region-name sea-name">濑户内海</span>
+            <canvas class="overview-route-canvas" id="overviewRouteCanvas" aria-hidden="true"></canvas>
+
+            <div class="overview-stop gateway" style="left:91%;top:47%"><span class="pin">A</span><span class="overview-label side-left"><strong>关西机场</strong><small>9/24 抵达 · 10/5 回程</small></span></div>
+            <div class="overview-stop" data-place="osaka" style="left:89%;top:27%"><span class="pin">1</span><span class="overview-label above-left"><strong>大阪</strong><small>9/24 · 10/3—5｜3晚</small></span></div>
+            <div class="overview-stop" data-place="onomichi" style="left:21%;top:39%"><span class="pin">2</span><span class="overview-label above-right"><strong>尾道</strong><small>9/25—27｜3晚</small></span></div>
+            <div class="overview-stop ferry" data-place="setoda" style="left:18%;top:59%"><span class="pin">3</span><span class="overview-label below-right"><strong>濑户田</strong><small>9/27｜生口岛日归</small></span></div>
+            <div class="overview-stop" style="left:45%;top:34%"><span class="pin">·</span><span class="overview-label above-left"><strong>冈山</strong><small>9/28 · 10/3 换乘</small></span></div>
+            <div class="overview-stop" data-place="takamatsu" style="left:48%;top:65%"><span class="pin">4</span><span class="overview-label below-left"><strong>高松</strong><small>9/28—30｜3晚</small></span></div>
+            <div class="overview-stop ferry" data-place="ogijima" style="left:56%;top:51%"><span class="pin">5</span><span class="overview-label side-left"><strong>女木岛／男木岛</strong><small>9/30｜双岛日归</small></span></div>
+            <div class="overview-stop ferry" data-place="shodoshima" style="left:68%;top:42%"><span class="pin">6</span><span class="overview-label above-right"><strong>小豆岛</strong><small>10/1—2｜2晚</small></span></div>
+            <div class="overview-flight">上海 ⇄ 关西机场<br>去程 9/24 · 回程 10/5</div>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><i class="legend-line"></i>铁路主线</span>
+            <span class="legend-item"><i class="legend-line ferry"></i>渡轮支线</span>
+            <span class="legend-item"><i class="legend-spark"></i>已经去过</span>
+          </div>
+          <div class="route-summary-grid">
+            <div class="route-summary-item"><b>大阪</b><span>首尾各一段</span></div>
+            <div class="route-summary-item"><b>尾道</b><span>3晚慢住</span></div>
+            <div class="route-summary-item"><b>高松</b><span>四国基地3晚</span></div>
+            <div class="route-summary-item"><b>小豆岛</b><span>岛上2晚</span></div>
+          </div>
+          <div class="map-caption">去程：关西机场 → 大阪 → 尾道 → 高松　｜　离岛：濑户田、女木岛／男木岛、小豆岛　｜　返程：小豆岛 → 高松 → 冈山 → 大阪 → 关西机场</div>
+        </div>
+
+        <section class="stay-overview" aria-label="全程住宿日历">
+          <div class="stay-overview-head">
+            <div><h3>入住地与时间</h3><p>4个住宿基地 · 最长连续住3晚</p></div>
+            <span class="stay-overview-badge">11 NIGHTS</span>
+          </div>
+          <div class="stay-list">
+            <div class="stay-row"><span class="stay-date">9/24</span><i class="stay-dot"></i><div class="stay-place"><strong>大阪 · 难波</strong><span>建议南海难波站步行10分钟内</span></div><b class="stay-night">1晚</b></div>
+            <div class="stay-row"><span class="stay-date">9/25—27</span><i class="stay-dot"></i><div class="stay-place"><strong>尾道</strong><span>建议尾道站—港口之间</span></div><b class="stay-night">3晚</b></div>
+            <div class="stay-row"><span class="stay-date">9/28—30</span><i class="stay-dot"></i><div class="stay-place"><strong>高松</strong><span>建议高松站—高松港之间</span></div><b class="stay-night">3晚</b></div>
+            <div class="stay-row"><span class="stay-date">10/1—2</span><i class="stay-dot"></i><div class="stay-place"><strong>小豆岛 · 土庄</strong><span>建议土庄港／天使之路附近</span></div><b class="stay-night">2晚</b></div>
+            <div class="stay-row"><span class="stay-date">10/3—4</span><i class="stay-dot"></i><div class="stay-place"><strong>大阪 · 难波</strong><span>建议与首晚同一区域或同一家酒店</span></div><b class="stay-night">2晚</b></div>
+            <div class="stay-row"><span class="stay-date">10/5</span><i class="stay-dot"></i><div class="stay-place"><strong>退房返程</strong><span>难波 → 关西机场 → 上海</span></div><b class="stay-night">—</b></div>
+          </div>
+          <p class="booking-note">目前展示的是建议入住区域，不代表已经订房。酒店确认后可继续把名称、入住时间和订单提醒补进攻略。</p>
+        </section>
+
+        <div class="visited-panel">
+          <h3>我的闪亮足迹</h3>
+          <p>点一下地点即可切换“去过／未去”。与本次路线重合的地点会在上方路线图中发亮，其他过往城市保留在标签里；状态只保存在这台设备中。</p>
+          <div class="visited-tags" id="visitedTags"></div>
+        </div>
+      </section>
+
+      <section class="page" data-title="抵达大阪" aria-label="9月24日抵达大阪">
+        <div class="folio">Day 01 / Arrival</div>
+        <div class="date-line">9月24日 · 周四</div>
+        <h2>上海 → 大阪</h2>
+        <p class="lede">今天唯一目标：稳稳落地、住进难波。不要把到达夜算成大阪游玩时间。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">12:00</div><div class="slot-body"><div class="slot-title">抵达上海机场</div><p class="slot-copy">国际航班建议预留约3小时。若实际值机要求不同，以航空公司为准。</p></div></div>
+          <div class="slot"><div class="time">15:00</div><div class="slot-body"><div class="slot-title">上海起飞</div><p class="slot-copy">用户已确认的出发时间。</p></div></div>
+          <div class="slot"><div class="time">≈18:00</div><div class="slot-body"><div class="slot-title">预计抵达关西机场</div><p class="slot-copy">这是按常见航程估算，不是已确认到达时刻；拿到航班号后替换。</p></div></div>
+          <div class="slot"><div class="time">18:00–19:30</div><div class="slot-body"><div class="slot-title">入境、行李、交通卡</div><p class="slot-copy">保留90分钟，不安排餐厅预约。</p></div></div>
+          <div class="slot"><div class="time">19:30–20:20</div><div class="slot-body"><div class="slot-title">KIX → 难波</div><p class="slot-copy">南海 Rapi:t 约34–39分钟；若刚错过班次，机场急行约43分钟。</p></div></div>
+          <div class="slot"><div class="time">20:30</div><div class="slot-body"><div class="slot-title">入住、轻食、早睡</div><p class="slot-copy">住南海难波站步行10分钟内，翌日去新大阪更从容。</p></div></div>
+        </div>
+        <div class="card olive">
+          <h3>今晚吃什么</h3>
+          <div class="food-grid">
+            <div class="food"><strong>きつねうどん</strong><span>清淡、到店快，适合飞行后。</span></div>
+            <div class="food"><strong>章鱼烧</strong><span>只作夜宵，不必排网红长队。</span></div>
+          </div>
+          <p class="note">如果20:30后才到酒店，便利店＋水果比强行打卡更合理。</p>
+        </div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Nankai+Namba+Station" target="_blank" rel="noreferrer">打开难波站地图</a>
+      </section>
+
+      <section class="page" data-title="初见尾道" aria-label="9月25日初见尾道">
+        <div class="folio">Day 02 / Port town</div>
+        <div class="date-line">9月25日 · 周五</div>
+        <h2>大阪 → 尾道</h2>
+        <p class="lede">上午完成长距离移动，下午只读尾道的“第一层”：海岸、商店街、短渡轮与暮色。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">07:30</div><div class="slot-body"><div class="slot-title">早餐、退房</div><p class="slot-copy">大件行李尽量控制为每人一件。</p></div></div>
+          <div class="slot"><div class="time">08:30</div><div class="slot-body"><div class="slot-title">难波 → 新大阪</div><p class="slot-copy">地铁御堂筋线；给站内换乘留足时间。</p></div></div>
+          <div class="slot"><div class="time">09:20–11:20</div><div class="slot-body"><div class="slot-title">新大阪 → 福山 → 尾道</div><p class="slot-copy">新干线后换 JR 山阳本线。具体车次在出发前1个月锁定。</p></div></div>
+          <div class="slot"><div class="time">11:30</div><div class="slot-body"><div class="slot-title">寄存行李、吃尾道拉面</div><p class="slot-copy">别只盯一家名店；当地官方定义的核心是小鱼高汤、酱油汤、平面和背脂。</p></div></div>
+          <div class="slot"><div class="time">13:00–16:00</div><div class="slot-body"><div class="slot-title">海岸通 → U2 → 本通商店街</div><p class="slot-copy">先走平地，观察渡船、居民骑车和尾道水道。</p></div></div>
+          <div class="slot"><div class="time">16:00–17:30</div><div class="slot-body"><div class="slot-title">向岛短渡轮</div><p class="slot-copy">像当地通勤者一样横渡水道，沿岸散步后原路返回。</p></div></div>
+          <div class="slot"><div class="time">18:30</div><div class="slot-body"><div class="slot-title">地鱼与日本酒</div><p class="slot-copy">优先选择久保／新开一带的小型居酒屋，提前确认吸烟规则。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>本地感打卡</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">尾道水道渡船</div><p class="pick-copy">不是观光船，而是生活交通；短、便宜、最能感到港町尺度。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">海岸通黄昏</div><p class="pick-copy">看船厂、渡轮、自行车与放学人群，比追单一机位更像尾道。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>尾道拉面</strong><span>小鱼高汤＋酱油＋背脂。</span></div><div class="food"><strong>地穴子／地鱼</strong><span>选当天菜单，不追固定店。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Onomichi+Station+Onomichi+U2" target="_blank" rel="noreferrer">打开尾道平地散步地图</a>
+      </section>
+
+      <section class="page" data-title="尾道坡城" aria-label="9月26日尾道坡城">
+        <div class="folio">Day 03 / Hillside</div>
+        <div class="date-line">9月26日 · 周六</div>
+        <h2>尾道，向上走</h2>
+        <p class="lede">官方古寺巡游全长约2公里、步行约3小时。今天不贪全程：缆车上、坡道下，再挑两座真正想看的寺院。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">08:00</div><div class="slot-body"><div class="slot-title">慢早餐</div><p class="slot-copy">周六游客较多，9点前到缆车山麓站。</p></div></div>
+          <div class="slot"><div class="time">09:00</div><div class="slot-body"><div class="slot-title">千光寺山缆车</div><p class="slot-copy">官方通常9:00–17:15运行，单程约3分钟；建议只买上行。</p></div></div>
+          <div class="slot"><div class="time">09:15–11:30</div><div class="slot-body"><div class="slot-title">PEAK展望台 → 文学小径 → 千光寺</div><p class="slot-copy">一路下坡看水道、屋顶和岛屿。雨天石阶会滑。</p></div></div>
+          <div class="slot"><div class="time">11:30</div><div class="slot-body"><div class="slot-title">猫之细道与坡上小店</div><p class="slot-copy">猫不是保证出现；把重点放在巷道、石墙和旧屋再生。</p></div></div>
+          <div class="slot"><div class="time">12:30</div><div class="slot-body"><div class="slot-title">午餐＋休息</div><p class="slot-copy">避免连续爬坡，留一小时坐下来。</p></div></div>
+          <div class="slot"><div class="time">14:00–16:30</div><div class="slot-body"><div class="slot-title">西国寺 或 净土寺</div><p class="slot-copy">二选一深看；体力充足再补另一座，不做“寺院集邮”。</p></div></div>
+          <div class="slot"><div class="time">17:00–20:00</div><div class="slot-body"><div class="slot-title">海边暮色 → 新开晚餐</div><p class="slot-copy">回到平地，让一天从山景落回市井。</p></div></div>
+        </div>
+        <div class="card olive">
+          <h3>真正值得慢看的三处</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">文学小径的城市切片</div><p class="pick-copy">不是看碑文数量，而是沿岩石缝隙看到铁路、港口和层叠屋顶。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">西国寺石阶</div><p class="pick-copy">巨大草鞋山门、居民区与山路，比千光寺更安静。</p></div></div>
+          <div class="pick"><span class="pick-no">03</span><div><div class="pick-title">净土寺前的铁路与海</div><p class="pick-copy">尾道“山—铁道—路—海”的空间关系最清楚。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>尾道烧</strong><span>砂肝与面条是常见特色。</span></div><div class="food"><strong>でべら</strong><span>本地干制比目鱼，适合作下酒菜或伴手礼。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Senkoji+Ropeway+Onomichi" target="_blank" rel="noreferrer">打开千光寺山地图</a>
+      </section>
+
+      <section class="page" data-title="濑户田一日" aria-label="9月27日濑户田一日">
+        <div class="folio">Day 04 / Lemon island</div>
+        <div class="date-line">9月27日 · 周日</div>
+        <h2>坐船去濑户田</h2>
+        <p class="lede">生口岛不必为了“完整”再换酒店。尾道港到濑户田港约40分钟，码头距主要景点很近，适合无车一日往返。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">08:15</div><div class="slot-body"><div class="slot-title">到尾道港候船</div><p class="slot-copy">候选9点前后班次；官方常态约每日7班，出发前复核。</p></div></div>
+          <div class="slot"><div class="time">≈09:40</div><div class="slot-body"><div class="slot-title">抵达濑户田港</div><p class="slot-copy">先看返程班次，再开始走。</p></div></div>
+          <div class="slot"><div class="time">10:00–12:00</div><div class="slot-body"><div class="slot-title">耕三寺＋未来心之丘</div><p class="slot-copy">官方9:00–17:00、全年开放；寺院建筑与白色大理石庭园形成强烈反差。</p></div></div>
+          <div class="slot"><div class="time">12:00</div><div class="slot-body"><div class="slot-title">柠檬与章鱼午餐</div><p class="slot-copy">盐町商店街附近解决，先吃主食再尝柑橘甜点。</p></div></div>
+          <div class="slot"><div class="time">13:15–15:30</div><div class="slot-body"><div class="slot-title">盐町商店街 → 港边</div><p class="slot-copy">慢走旧店铺与柑橘店；体力好可租电助力车去海边，最迟提前归还。</p></div></div>
+          <div class="slot"><div class="time">16:00前后</div><div class="slot-body"><div class="slot-title">返程候船</div><p class="slot-copy">不要押最后一班；回尾道后仍有完整晚餐时间。</p></div></div>
+          <div class="slot"><div class="time">19:00</div><div class="slot-body"><div class="slot-title">尾道最后一晚</div><p class="slot-copy">选一家前两天路过、真正想进的店。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>小众选择</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">盐町商店街</div><p class="pick-copy">旧招牌、柑橘铺和生活尺度，是濑户田比网红景点更耐看的部分。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">港边发呆</div><p class="pick-copy">轮船进港、骑行者上下船，正是岛屿交通的真实节奏。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>濑户田柠檬</strong><span>蛋糕、汽水、果酱都可，选酸香而非只甜。</span></div><div class="food"><strong>章鱼料理</strong><span>濑户内海常见食材，优先当天定食。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Kosanji+Setoda" target="_blank" rel="noreferrer">打开濑户田核心地图</a>
+      </section>
+
+      <section class="page" data-title="进入四国" aria-label="9月28日进入四国">
+        <div class="folio">Day 05 / Gateway</div>
+        <div class="date-line">9月28日 · 周一</div>
+        <h2>尾道 → 高松</h2>
+        <p class="lede">今天从山阳一侧跨过濑户大桥，进入四国。高松的优势不是“景点密度”，而是港口、铁路和城市生活彼此很近。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">07:30</div><div class="slot-body"><div class="slot-title">早餐、退房</div><p class="slot-copy">酒店建议住尾道站与港口之间，拖箱距离最短。</p></div></div>
+          <div class="slot"><div class="time">08:30–11:30</div><div class="slot-body"><div class="slot-title">尾道 → 福山／冈山 → 高松</div><p class="slot-copy">按当天衔接选福山或冈山换乘；Marine Liner 跨桥段尽量坐窗边。</p></div></div>
+          <div class="slot"><div class="time">12:00</div><div class="slot-body"><div class="slot-title">第一碗赞岐乌冬</div><p class="slot-copy">高松站附近就有可靠选择，不必为一碗面绕远。</p></div></div>
+          <div class="slot"><div class="time">13:00</div><div class="slot-body"><div class="slot-title">寄存行李／入住</div><p class="slot-copy">住高松站—高松港—片原町之间，方便连续三天。</p></div></div>
+          <div class="slot"><div class="time">14:00–15:30</div><div class="slot-body"><div class="slot-title">玉藻公园与城址水面</div><p class="slot-copy">周一也适合户外；重点看“海水进入城壕”的港城结构。</p></div></div>
+          <div class="slot"><div class="time">16:00–18:00</div><div class="slot-body"><div class="slot-title">北滨 Alley → 红灯塔</div><p class="slot-copy">仓库改造街区喝咖啡，日落前走向世界首座玻璃灯塔“せとしるべ”。</p></div></div>
+          <div class="slot"><div class="time">19:00</div><div class="slot-body"><div class="slot-title">骨付鸟晚餐</div><p class="slot-copy">嫩的点“ひなどり”，有嚼劲的点“おやどり”；两人可各点一款。</p></div></div>
+        </div>
+        <div class="card olive">
+          <h3>本地人式的高松</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">红灯塔尽头</div><p class="pick-copy">不是打卡即走；看渡轮进出、钓鱼人和城市亮灯。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">中央商店街支巷</div><p class="pick-copy">八条商店街总长约2.7公里，雨天也能逛，晚餐选择集中。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>赞岐乌冬</strong><span>先点小份，体验自助式流程。</span></div><div class="food"><strong>骨付鸟</strong><span>香料烤鸡腿，高松夜间代表。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Takamatsu+Port+Red+Lighthouse" target="_blank" rel="noreferrer">打开高松港散步地图</a>
+      </section>
+
+      <section class="page" data-title="高松的日常" aria-label="9月29日高松的日常">
+        <div class="folio">Day 06 / Local rhythm</div>
+        <div class="date-line">9月29日 · 周二</div>
+        <h2>栗林晨光与佛生山</h2>
+        <p class="lede">把高松最著名的庭园放在最安静的早晨，再搭琴电去15分钟外的寺町。今天不是热门景点拼盘，而是一条当地铁路生活线。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">07:15</div><div class="slot-body"><div class="slot-title">前往栗林公园</div><p class="slot-copy">9月官方开放5:30–18:30；7:30入园已能避开大团。</p></div></div>
+          <div class="slot"><div class="time">07:30–10:15</div><div class="slot-body"><div class="slot-title">栗林公园南庭</div><p class="slot-copy">飞来峰、掬月亭、偃月桥是核心；完整走园可达2小时以上。</p></div></div>
+          <div class="slot"><div class="time">10:15–11:00</div><div class="slot-body"><div class="slot-title">抹茶与菓子</div><p class="slot-copy">在掬月亭或园外休息，把庭园从“看”变成“坐”。</p></div></div>
+          <div class="slot"><div class="time">11:30</div><div class="slot-body"><div class="slot-title">第二碗乌冬</div><p class="slot-copy">选与第一天不同吃法：冷ぶっかけ、釜揚げ或かけ。</p></div></div>
+          <div class="slot"><div class="time">13:15</div><div class="slot-body"><div class="slot-title">琴电去佛生山</div><p class="slot-copy">从市中心约15分钟，官方推荐的复古寺町。</p></div></div>
+          <div class="slot"><div class="time">13:40–16:30</div><div class="slot-body"><div class="slot-title">御成街道 → 法然寺 → 温泉</div><p class="slot-copy">旧街、咖啡与当代温泉建筑并存；是否泡汤看体力。</p></div></div>
+          <div class="slot"><div class="time">17:30–20:00</div><div class="slot-body"><div class="slot-title">回高松、商店街晚餐</div><p class="slot-copy">今晚吃濑户内海地鱼或腌黄尾鱼盖饭。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>小众而不偏远</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">琴电车窗</div><p class="pick-copy">短短15分钟从商业街切换到低矮住宅与田园，是理解高松城市边界的好方式。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">佛生山御成街道</div><p class="pick-copy">历史寺町与改造咖啡馆共存，游客远少于栗林公园。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>自助式乌冬</strong><span>一人一碗，小份适合多试。</span></div><div class="food"><strong>はまち漬け丼</strong><span>香川县鱼，酱渍黄尾鱼盖饭。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Busshozan+Station+Takamatsu" target="_blank" rel="noreferrer">打开佛生山地图</a>
+      </section>
+
+      <section class="page" data-title="男木岛与女木岛" aria-label="9月30日男木岛与女木岛">
+        <div class="folio">Day 07 / Island voyage</div>
+        <div class="date-line">9月30日 · 周三</div>
+        <h2>双岛的一天</h2>
+        <p class="lede">这一天按高松官方双岛范例设计。景观与村落是主角，艺术馆和咖啡只是加分项——周三小店可能休息，务必自带水与轻食。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">08:30</div><div class="slot-body"><div class="slot-title">早餐＋采购便当</div><p class="slot-copy">岛上餐饮不可当作确定资源；高松站或港口先买好。</p></div></div>
+          <div class="slot"><div class="time">09:30</div><div class="slot-body"><div class="slot-title">高松港报到</div><p class="slot-copy">确认回程和天气，风浪大时不勉强上岛。</p></div></div>
+          <div class="slot"><div class="time">10:00</div><div class="slot-body"><div class="slot-title">高松 → 女木岛</div><p class="slot-copy">官方范例：10:20抵达，船程约20分钟。</p></div></div>
+          <div class="slot"><div class="time">10:20–12:10</div><div class="slot-body"><div class="slot-title">女木岛港与展望</div><p class="slot-copy">若洞窟接驳顺畅可上山；否则留在港边、防风石墙与海滩散步。</p></div></div>
+          <div class="slot"><div class="time">12:40</div><div class="slot-body"><div class="slot-title">女木岛 → 男木岛</div><p class="slot-copy">船程约20分钟；上船前确认17:00回程。</p></div></div>
+          <div class="slot"><div class="time">13:00–16:35</div><div class="slot-body"><div class="slot-title">坡村 → 丰玉姬神社 → 灯塔</div><p class="slot-copy">石阶多、坡陡；午餐店若营业再加，不为等位耽误路。</p></div></div>
+          <div class="slot"><div class="time">17:00–17:40</div><div class="slot-body"><div class="slot-title">男木岛 → 高松</div><p class="slot-copy">官方范例17:40回到高松港。具体时刻仍需临行复核。</p></div></div>
+          <div class="slot"><div class="time">19:00</div><div class="slot-body"><div class="slot-title">高松最后一晚</div><p class="slot-copy">热汤乌冬或居酒屋，给双腿恢复。</p></div></div>
+        </div>
+        <div class="card olive">
+          <h3>岛上最值得的不是展馆</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">男木岛坡村</div><p class="pick-copy">房屋像鳞片一样叠在山坡，转角就是居民晾衣、猫与海。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">男木岛灯塔</div><p class="pick-copy">从港口步行约25分钟，路线平缓段与村内石阶形成对比。</p></div></div>
+          <div class="pick"><span class="pick-no">03</span><div><div class="pick-title">女木岛防风石墙</div><p class="pick-copy">比“鬼岛”符号更接近岛民如何与海风共处。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>港口便当</strong><span>可靠、节省时间，岛上找景色吃。</span></div><div class="food"><strong>岛咖啡</strong><span>遇到且营业才喝，不提前绑定。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Ogijima+Lighthouse" target="_blank" rel="noreferrer">打开男木岛灯塔地图</a>
+      </section>
+
+      <section class="page" data-title="登陆小豆岛" aria-label="10月1日登陆小豆岛">
+        <div class="folio">Day 08 / Tide town</div>
+        <div class="date-line">10月1日 · 周四</div>
+        <h2>高松 → 小豆岛</h2>
+        <p class="lede">住土庄港／天使之路一带，两晚只围绕公交主轴活动。今天先看“港町与潮汐”，不急着横穿全岛。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">08:00</div><div class="slot-body"><div class="slot-title">退房、步行到高松港</div><p class="slot-copy">酒店若在港站之间，拖箱可步行完成。</p></div></div>
+          <div class="slot"><div class="time">09:00前后</div><div class="slot-body"><div class="slot-title">高松 → 土庄港</div><p class="slot-copy">常规渡轮约每小时一班、船程约60分钟；选上午班即可。</p></div></div>
+          <div class="slot"><div class="time">10:15</div><div class="slot-body"><div class="slot-title">寄存行李、领公交时刻表</div><p class="slot-copy">先拍下翌日往返班次，岛上不要只依赖地图软件。</p></div></div>
+          <div class="slot"><div class="time">11:00–12:30</div><div class="slot-body"><div class="slot-title">土渊海峡 → 迷路之町</div><p class="slot-copy">世界最窄海峡与为防御形成的曲折街巷，均可步行。</p></div></div>
+          <div class="slot"><div class="time">12:30</div><div class="slot-body"><div class="slot-title">生素面午餐</div><p class="slot-copy">土庄港附近就能吃，不必坐车追名店。</p></div></div>
+          <div class="slot"><div class="time">14:00–15:30</div><div class="slot-body"><div class="slot-title">入住／咖啡／休息</div><p class="slot-copy">给潮汐窗口留机动，不连续赶公交。</p></div></div>
+          <div class="slot"><div class="time">15:30–17:30</div><div class="slot-body"><div class="slot-title">天使之路潮汐窗口</div><p class="slot-copy">此时段为行程预留，不代表沙洲一定出现；按2026官方潮见表把街区与此段互换。</p></div></div>
+          <div class="slot"><div class="time">18:30</div><div class="slot-body"><div class="slot-title">岛上晚餐</div><p class="slot-copy">餐厅少且早关，住宿含晚餐最省心；否则建议预约。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>土庄的三个细节</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">迷路之町</div><p class="pick-copy">不追艺术装置数量，只看巷道为何弯曲、居民生活如何嵌在其中。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">土渊海峡</div><p class="pick-copy">规模很小，却把“小豆岛其实由两座岛组成”的地理讲清楚。</p></div></div>
+          <div class="pick"><span class="pick-no">03</span><div><div class="pick-title">潮前潮后的天使之路</div><p class="pick-copy">把“出现过程”看完整，比只在最低潮时拍照更有意思。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>生そうめん</strong><span>比干面更柔韧，土庄港附近可吃。</span></div><div class="food"><strong>ひしお丼</strong><span>使用岛产酱油或醪制调味的当地盖饭。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Angel+Road+Shodoshima" target="_blank" rel="noreferrer">打开土庄步行地图</a>
+      </section>
+
+      <section class="page" data-title="小豆岛主轴" aria-label="10月2日小豆岛主轴">
+        <div class="folio">Day 09 / Fermentation</div>
+        <div class="date-line">10月2日 · 周五</div>
+        <h2>橄榄、木桶与海</h2>
+        <p class="lede">无车游小豆岛最容易犯的错，是把寒霞溪、电影村、橄榄公园、酱之乡全塞进一天。今天核心只保留橄榄公园＋酱之乡；电影村看公交衔接再决定。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">07:30</div><div class="slot-body"><div class="slot-title">早餐</div><p class="slot-copy">再次确认土庄港回程班次和末班公交。</p></div></div>
+          <div class="slot"><div class="time">08:30前后</div><div class="slot-body"><div class="slot-title">公交去橄榄公园</div><p class="slot-copy">以2026 Olive Bus 当日时刻表为准，提前5–10分钟到站。</p></div></div>
+          <div class="slot"><div class="time">09:15–11:15</div><div class="slot-body"><div class="slot-title">小豆岛橄榄公园</div><p class="slot-copy">风车只是入口；重点是橄榄种植史、坡地与海湾视野。</p></div></div>
+          <div class="slot"><div class="time">11:30–12:30</div><div class="slot-body"><div class="slot-title">素面或橄榄料理</div><p class="slot-copy">先查当天营业；面馆常午后早关。</p></div></div>
+          <div class="slot"><div class="time">13:00–15:30</div><div class="slot-body"><div class="slot-title">酱之乡与丸金酱油纪念馆</div><p class="slot-copy">看木桶、黑色板壁和400年发酵文化，闻空气里的酱香。</p></div></div>
+          <div class="slot"><div class="time">15:30</div><div class="slot-body"><div class="slot-title">做一次减法判断</div><p class="slot-copy">若去电影村的车与返程衔接完美，可加；否则直接回土庄，这是推荐版本。</p></div></div>
+          <div class="slot"><div class="time">17:00–20:00</div><div class="slot-body"><div class="slot-title">回土庄、最后一晚</div><p class="slot-copy">买酱油、佃煮、橄榄油与素面；重物可邮寄或最后托运。</p></div></div>
+        </div>
+        <div class="card olive">
+          <h3>真正的小豆岛</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">酱之乡黑色板壁</div><p class="pick-copy">工业遗产仍在生产，不是纯粹布景；气味、木桶和街道共同构成体验。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">橄榄园坡地</div><p class="pick-copy">离开风车主机位，向林间走，海与银绿色叶片才是精华。</p></div></div>
+          <div class="pick"><span class="pick-no">03</span><div><div class="pick-title">不去寒霞溪</div><p class="pick-copy">并非不好，而是9月底并非红叶季，且无车接驳增加不确定性；本次主动舍弃。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>手延素面</strong><span>尝“新面”柔韧口感或橄榄素面。</span></div><div class="food"><strong>酱油冰淇淋</strong><span>咸甜小尝；主角仍是发酵酱油。</span></div><div class="food"><strong>佃煮</strong><span>海产或蔬菜用酱油甜煮，适合伴手礼。</span></div><div class="food"><strong>橄榄油</strong><span>优先试吃小包装，不盲买大瓶。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Marukin+Soy+Sauce+Museum+Shodoshima" target="_blank" rel="noreferrer">打开酱之乡地图</a>
+      </section>
+
+      <section class="page" data-title="回到大阪" aria-label="10月3日回到大阪">
+        <div class="folio">Day 10 / City return</div>
+        <div class="date-line">10月3日 · 周六</div>
+        <h2>小豆岛 → 大阪</h2>
+        <p class="lede">不用直飞，也不押直达神户船。早班常规渡轮回高松，再经冈山坐铁路入大阪，成本与抗取消能力都更均衡。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">06:40</div><div class="slot-body"><div class="slot-title">早餐、退房</div><p class="slot-copy">前一晚结账，今天不要拖延。</p></div></div>
+          <div class="slot"><div class="time">07:20</div><div class="slot-body"><div class="slot-title">抵达土庄港</div><p class="slot-copy">候选07:35前后常规渡轮；最终以2026当日表为准。</p></div></div>
+          <div class="slot"><div class="time">≈08:35</div><div class="slot-body"><div class="slot-title">高松港 → 高松站</div><p class="slot-copy">步行换 JR，预留至少25分钟。</p></div></div>
+          <div class="slot"><div class="time">09:10–11:30</div><div class="slot-body"><div class="slot-title">高松 → 冈山 → 新大阪</div><p class="slot-copy">Marine Liner＋新干线；车次在出发前锁定。</p></div></div>
+          <div class="slot"><div class="time">12:15</div><div class="slot-body"><div class="slot-title">难波寄存行李、午餐</div><p class="slot-copy">若两段大阪住同一家酒店，可询问是否长期寄存部分行李。</p></div></div>
+          <div class="slot"><div class="time">14:00–17:00</div><div class="slot-body"><div class="slot-title">南船场 → 堀江 → Orange Street</div><p class="slot-copy">独立设计、家居、古着与咖啡，比一上来逛百货更松弛。</p></div></div>
+          <div class="slot"><div class="time">17:30–20:30</div><div class="slot-body"><div class="slot-title">法善寺横丁 → 难波夜色</div><p class="slot-copy">道顿堀只走一段，晚餐提前订或避开最中心排队店。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>半天大阪的正确打开法</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">南船场支巷</div><p class="pick-copy">小型品牌、买手店和旧楼，比心斋桥主街更符合“城市生活”主题。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">法善寺横丁</div><p class="pick-copy">短巷不需要久留，雨后石板与夜灯最有大阪旧城质感。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>大阪烧</strong><span>两人分食一份，再加小菜。</span></div><div class="food"><strong>串炸</strong><span>少量多样，不必专程去通天阁。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Orange+Street+Osaka" target="_blank" rel="noreferrer">打开堀江街区地图</a>
+      </section>
+
+      <section class="page" data-title="大阪一整天" aria-label="10月4日大阪一整天">
+        <div class="folio">Day 11 / Urban day</div>
+        <div class="date-line">10月4日 · 周日</div>
+        <h2>购物，也看城市</h2>
+        <p class="lede">北区看大百货与新商业，南区做最后采购。周日人多，上午先攻最想买的，不把时间花在跨城反复移动。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">08:30</div><div class="slot-body"><div class="slot-title">早餐、列购物清单</div><p class="slot-copy">分“必须买／路过看／退税”三类，避免全天被购物牵着走。</p></div></div>
+          <div class="slot"><div class="time">09:45–12:30</div><div class="slot-body"><div class="slot-title">梅田：阪急／Grand Front</div><p class="slot-copy">百货、美妆、家居与大型品牌集中；先去最重要柜台。</p></div></div>
+          <div class="slot"><div class="time">12:30</div><div class="slot-body"><div class="slot-title">梅田午餐</div><p class="slot-copy">百货楼上或大阪站内吃，少排队比追名店更值。</p></div></div>
+          <div class="slot"><div class="time">14:00–16:00</div><div class="slot-body"><div class="slot-title">二选一：中崎町／天神桥筋</div><p class="slot-copy">想看旧屋咖啡选中崎町；想看本地商店街选天神桥筋。</p></div></div>
+          <div class="slot"><div class="time">16:30–18:30</div><div class="slot-body"><div class="slot-title">心斋桥最终采购</div><p class="slot-copy">药妆、服饰、伴手礼集中完成；护照随身。</p></div></div>
+          <div class="slot"><div class="time">19:00</div><div class="slot-body"><div class="slot-title">旅行收官晚餐</div><p class="slot-copy">烧肉、寿司或葱烧三选一；今晚不再排第二场。</p></div></div>
+          <div class="slot"><div class="time">21:00</div><div class="slot-body"><div class="slot-title">回酒店整理行李</div><p class="slot-copy">液体、刀具、酱油分托运；称重后再睡。</p></div></div>
+        </div>
+        <div class="card olive">
+          <h3>购物区怎么选</h3>
+          <div class="pick"><span class="pick-no">北</span><div><div class="pick-title">梅田</div><p class="pick-copy">百货、设计家居、城市更新；空间大、品牌全。</p></div></div>
+          <div class="pick"><span class="pick-no">南</span><div><div class="pick-title">心斋桥／难波</div><p class="pick-copy">药妆、年轻品牌、餐饮和返程住宿集中，适合最后补货。</p></div></div>
+          <div class="pick"><span class="pick-no">巷</span><div><div class="pick-title">中崎町</div><p class="pick-copy">旧长屋、小店与咖啡；商业感弱，但周日会比平日热闹。</p></div></div>
+        </div>
+        <div class="card orange"><h3>今天的味道</h3><div class="food-grid"><div class="food"><strong>葱烧</strong><span>比大阪烧更轻，适合收官。</span></div><div class="food"><strong>箱寿司</strong><span>大阪传统押寿司，可作与江户前寿司的对照。</span></div><div class="food"><strong>烧肉</strong><span>预算集中在一顿，提前预约。</span></div><div class="food"><strong>混合果汁</strong><span>大阪站地下街的日常味道。</span></div></div></div>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Umeda+Osaka+Shopping" target="_blank" rel="noreferrer">打开梅田购物地图</a>
+      </section>
+
+      <section class="page" data-title="从关西返程" aria-label="10月5日从关西返程">
+        <div class="folio">Day 12 / Homebound</div>
+        <div class="date-line">10月5日 · 周一</div>
+        <h2>大阪 → 上海</h2>
+        <p class="lede">12:20日本时间起飞。今天不安排黑门市场，不寄希望于“顺路再买一点”，按国际航班提前约3小时到机场。</p>
+        <div class="timeline">
+          <div class="slot"><div class="time">06:45</div><div class="slot-body"><div class="slot-title">起床、简单早餐</div><p class="slot-copy">检查护照、退税袋、充电宝与随身液体。</p></div></div>
+          <div class="slot"><div class="time">07:30</div><div class="slot-body"><div class="slot-title">退房、步行到南海难波站</div><p class="slot-copy">酒店选择以“拖箱10分钟内”为硬条件。</p></div></div>
+          <div class="slot"><div class="time">08:00–08:15</div><div class="slot-body"><div class="slot-title">难波 → 关西机场</div><p class="slot-copy">Rapi:t 约34–39分钟；提前买指定席更稳。</p></div></div>
+          <div class="slot"><div class="time">08:45前</div><div class="slot-body"><div class="slot-title">抵达 KIX</div><p class="slot-copy">距起飞约3小时35分钟，能覆盖排队、托运与安检波动。</p></div></div>
+          <div class="slot"><div class="time">09:00–10:15</div><div class="slot-body"><div class="slot-title">值机、托运、安检</div><p class="slot-copy">确认航站楼和柜台；液体与酱料必须按规定托运。</p></div></div>
+          <div class="slot"><div class="time">10:15–11:20</div><div class="slot-body"><div class="slot-title">早餐／伴手礼补货</div><p class="slot-copy">只补机场限定，不在这里做主采购。</p></div></div>
+          <div class="slot"><div class="time">11:20</div><div class="slot-body"><div class="slot-title">到登机口</div><p class="slot-copy">以登机牌通知为准。</p></div></div>
+          <div class="slot"><div class="time">12:20</div><div class="slot-body"><div class="slot-title">起飞回上海</div><p class="slot-copy">用户已确认的日本时间。</p></div></div>
+        </div>
+        <div class="card dark">
+          <h3>返程不焦虑清单</h3>
+          <p class="small">护照与登机牌在外袋；充电宝随身；酱油、橄榄油和大瓶护肤品托运；购物小票保留；酒店前夜叫醒；南海列车票截图离线保存。</p>
+        </div>
+        <a class="map-link" href="https://www.kansai-airport.or.jp/en/access/train" target="_blank" rel="noreferrer">关西机场官方铁路信息</a>
+      </section>
+
+      <section class="page" data-title="注意事项与预订" aria-label="注意事项、预订清单与资料来源">
+        <div class="folio">Before you go / Sources</div>
+        <h2>最后确认与注意事项</h2>
+        <p class="lede">把所有容易影响旅程的事情集中在最后一页。建议出发前7–14天完整检查一次，出发前48小时再看天气和船班。</p>
+
+        <div class="card orange">
+          <h3>随身与行李</h3>
+          <div class="pick"><span class="pick-no">证</span><div><div class="pick-title">护照、保险与票券离线备份</div><p class="pick-copy">护照首页、保险单、酒店地址、主要车船票各存一份手机离线截图。</p></div></div>
+          <div class="pick"><span class="pick-no">电</span><div><div class="pick-title">充电宝不能托运</div><p class="pick-copy">放随身包；海岛日带充电线，地图与拍照耗电会明显增加。</p></div></div>
+          <div class="pick"><span class="pick-no">箱</span><div><div class="pick-title">控制为每人一只中小箱</div><p class="pick-copy">尾道坡道与小豆岛公交不适合超大箱；酱油、橄榄油与大瓶液体统一托运。</p></div></div>
+          <div class="pick"><span class="pick-no">鞋</span><div><div class="pick-title">防滑鞋优先</div><p class="pick-copy">尾道、男木岛石阶多，雨后很滑；不建议新鞋直接上路。</p></div></div>
+        </div>
+
+        <div class="card dark">
+          <h3>先订什么</h3>
+          <div class="pick"><span class="pick-no">01</span><div><div class="pick-title">4家酒店</div><p class="pick-copy">大阪同一家酒店分两段；尾道站港之间；高松站港之间；土庄港／天使之路附近。</p></div></div>
+          <div class="pick"><span class="pick-no">02</span><div><div class="pick-title">大阪返程 Rapi:t</div><p class="pick-copy">航班确定后即可把10月5日早班列入日历提醒。</p></div></div>
+          <div class="pick"><span class="pick-no">03</span><div><div class="pick-title">长距离铁路</div><p class="pick-copy">9月25日新大阪→福山、10月3日冈山→新大阪，通常出发前1个月关注指定席。</p></div></div>
+          <div class="pick"><span class="pick-no">04</span><div><div class="pick-title">岛上晚餐</div><p class="pick-copy">小豆岛两晚最需要预约；高松和大阪选择多，可保持灵活。</p></div></div>
+        </div>
+
+        <div class="card orange">
+          <h3>7–14天前最终复核</h3>
+          <p class="small">① 台风与海况；② 尾道—濑户田船班；③ 高松—女木岛—男木岛船班；④ 高松—土庄渡轮；⑤ 小豆岛 Olive Bus；⑥ 2026天使之路潮见表；⑦ 9月30日岛上店铺营业；⑧ 航班实际到达时刻与航站楼。</p>
+        </div>
+
+        <div class="card olive">
+          <h3>坏天气替换</h3>
+          <div class="pick"><span class="pick-no">雨</span><div><div class="pick-title">高松岛日取消</div><p class="pick-copy">改中央商店街、香川县立博物馆、北滨仓库；若风不大再去栗林公园。</p></div></div>
+          <div class="pick"><span class="pick-no">风</span><div><div class="pick-title">小豆岛船受影响</div><p class="pick-copy">不要押最后一班；10月3日保留早班回高松的策略不变。</p></div></div>
+          <div class="pick"><span class="pick-no">累</span><div><div class="pick-title">小豆岛公交衔接太紧</div><p class="pick-copy">直接删二十四瞳电影村，保留橄榄公园＋酱之乡。</p></div></div>
+        </div>
+
+        <h3 style="margin-top:26px">日本官方资料</h3>
+        <ul class="source-list">
+          <li><a class="source-link" href="https://www.kansai-airport.or.jp/en/access/train" target="_blank" rel="noreferrer">关西机场：KIX—难波铁路耗时</a></li>
+          <li><a class="source-link" href="https://mt-senkoji-rw.jp/fare/service/" target="_blank" rel="noreferrer">千光寺山缆车：营业时间</a></li>
+          <li><a class="source-link" href="https://www.ononavi.jp/spots/detail.html?detail_id=416" target="_blank" rel="noreferrer">尾道观光协会：古寺巡游距离与耗时</a></li>
+          <li><a class="source-link" href="https://www.kousanji.or.jp/english/" target="_blank" rel="noreferrer">耕三寺：开放时间与参观范围</a></li>
+          <li><a class="source-link" href="https://www.my-kagawa.jp/static/en/ritsurin/access" target="_blank" rel="noreferrer">香川官方：栗林公园季节开放时间</a></li>
+          <li><a class="source-link" href="https://www.art-takamatsu.com/en/course/course_ship.html?lang=save" target="_blank" rel="noreferrer">高松官方：女木岛—男木岛一日模型</a></li>
+          <li><a class="source-link" href="https://shodoshima.or.jp/datas/booklet/pdf/020260601114448_6RXMt.pdf" target="_blank" rel="noreferrer">小豆岛观光协会：2026渡轮与岛内地图</a></li>
+          <li><a class="source-link" href="https://www.shodoshima-olive-bus.com/wp/wp-content/uploads/2026/03/2026.4.1%EF%BD%9E%E6%99%82%E5%88%BB%E8%A1%A8%E3%80%88%E5%B0%8F%E8%B1%86%E5%B3%B6%E3%82%AA%E3%83%AA%E3%83%BC%E3%83%96%E3%82%B9%E3%80%89.pdf" target="_blank" rel="noreferrer">小豆岛 Olive Bus：2026时刻表</a></li>
+          <li><a class="source-link" href="https://shodoshima.or.jp/datas/booklet/pdf/020251210144858_uipTg.pdf" target="_blank" rel="noreferrer">土庄町：2026天使之路潮见表</a></li>
+          <li><a class="source-link" href="https://www.art-takamatsu.com/en/travel/foods/" target="_blank" rel="noreferrer">高松官方：乌冬、地鱼与骨付鸟</a></li>
+        </ul>
+
+        <h3 style="margin-top:26px">海外／当地反馈如何使用</h3>
+        <p class="small muted">海外旅行者普遍认可尾道至少一整天、坡道与寺院应慢走；也反复提醒小豆岛无车可行但公交稀疏。当地日文评论对男木岛的坡和石阶评价很高，同时提醒小店临休。攻略因此把“店铺与艺术馆”设为加分项，而不是行程成立条件。</p>
+        <p class="note">版本日期：2026-08-10。时间表中的“前后／候选／预计”均为规划时段，不等于已购票班次。</p>
+      </section>
+    </div>
+
+    <nav class="nav" aria-label="页面导航">
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="nav-row">
+        <button id="prevBtn" aria-label="上一页">← 上页</button>
+        <div class="page-meta" aria-live="polite"><div class="page-count" id="pageCount">01 / 14</div><div class="page-name" id="pageName">旅程总览</div></div>
+        <button id="nextBtn" aria-label="下一页">下页 →</button>
+      </div>
+    </nav>
+
+    <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="攻略目录">
+      <div class="drawer-panel">
+        <div class="drawer-head"><h3>旅行目录</h3><button class="close-btn" id="closeBtn" aria-label="关闭目录">×</button></div>
+        <div id="toc"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (() => {
+      const pages = [...document.querySelectorAll('.page')];
+      const dailyPages = pages.slice(1, 13);
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const pageCount = document.getElementById('pageCount');
+      const pageName = document.getElementById('pageName');
+      const progressBar = document.getElementById('progressBar');
+      const drawer = document.getElementById('drawer');
+      const menuBtn = document.getElementById('menuBtn');
+      const closeBtn = document.getElementById('closeBtn');
+      const toc = document.getElementById('toc');
+      const mapInstances = new Map();
+      const visitButtons = new Map();
+      let current = Math.max(0, Math.min(pages.length - 1, Number(location.hash.replace('#p', '')) - 1 || 0));
+
+      const pad = n => String(n).padStart(2, '0');
+      const store = {
+        get(key, fallback) { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; } catch (_) { return fallback; } },
+        set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} },
+        remove(key) { try { localStorage.removeItem(key); } catch (_) {} }
+      };
+
+      const defaultVisited = ['osaka','kyoto','arashiyama','uji','biwa','shizuoka','tokyo','kamakura'];
+      const footprintPlaces = [
+        { id:'osaka', label:'大阪', c:[34.672,135.501], group:'route' },
+        { id:'onomichi', label:'尾道', c:[34.409,133.205], group:'route' },
+        { id:'setoda', label:'濑户田', c:[34.304,133.089], group:'route' },
+        { id:'takamatsu', label:'高松', c:[34.350,134.048], group:'route' },
+        { id:'megijima', label:'女木岛', c:[34.389,134.052], group:'route' },
+        { id:'ogijima', label:'男木岛', c:[34.420,134.056], group:'route' },
+        { id:'shodoshima', label:'小豆岛', c:[34.486,134.186], group:'route' },
+        { id:'kyoto', label:'京都', c:[35.0116,135.7681], group:'history' },
+        { id:'arashiyama', label:'岚山', c:[35.0094,135.6668], group:'history' },
+        { id:'uji', label:'宇治', c:[34.8892,135.8077], group:'history' },
+        { id:'biwa', label:'琵琶湖', c:[35.230,136.100], group:'history' },
+        { id:'shizuoka', label:'静冈', c:[34.9756,138.3828], group:'history' },
+        { id:'tokyo', label:'东京', c:[35.6812,139.7671], group:'history' },
+        { id:'kamakura', label:'镰仓', c:[35.3192,139.5503], group:'history' }
+      ];
+      const visited = new Set(store.get('setouchi-visited-v1', defaultVisited));
+
+      function drawOverviewRoute() {
+        const canvas = document.getElementById('overviewRouteCanvas');
+        const host = document.getElementById('routeOverview');
+        if (!canvas || !host) return;
+        const rect = host.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * ratio);
+        canvas.height = Math.round(rect.height * ratio);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(ratio,ratio);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const xy = ([x,y]) => [rect.width * x / 100, rect.height * y / 100];
+        const arrow = (a,b,color) => {
+          const [ax,ay] = xy(a), [bx,by] = xy(b);
+          const angle = Math.atan2(by-ay,bx-ax);
+          const x = ax + (bx-ax) * .58;
+          const y = ay + (by-ay) * .58;
+          ctx.save();
+          ctx.translate(x,y); ctx.rotate(angle);
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-4,-4); ctx.lineTo(-4,4); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        };
+        const path = (points,color,dash=[]) => {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,250,240,.95)';
+          ctx.lineWidth = 7;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          points.forEach((p,i) => { const [x,y]=xy(p); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+          ctx.stroke();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash(dash);
+          ctx.beginPath();
+          points.forEach((p,i) => { const [x,y]=xy(p); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+          ctx.stroke();
+          ctx.restore();
+          for (let i=0;i<points.length-1;i++) arrow(points[i],points[i+1],color);
+        };
+        const curve = (start,control,end,color,dash=[]) => {
+          const [sx,sy]=xy(start), [cx,cy]=xy(control), [ex,ey]=xy(end);
+          ctx.save();
+          ctx.strokeStyle='rgba(255,250,240,.95)'; ctx.lineWidth=7; ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo(cx,cy,ex,ey); ctx.stroke();
+          ctx.strokeStyle=color; ctx.lineWidth=3.5; ctx.setLineDash(dash);
+          ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo(cx,cy,ex,ey); ctx.stroke();
+          ctx.restore();
+          arrow(start,end,color);
+        };
+
+        path([[91,47],[89,27],[21,39],[45,34],[48,65]],'#17324d');
+        curve([21,39],[8,47],[18,59],'#2d7f9d',[7,6]);
+        curve([48,65],[50,48],[56,51],'#2d7f9d',[7,6]);
+        curve([48,65],[59,54],[68,42],'#2d7f9d',[7,6]);
+        curve([68,42],[80,35],[89,27],'#d86f5d');
+        path([[89,27],[91,47]],'#d86f5d');
+      }
+
+      function refreshOverviewStops() {
+        document.querySelectorAll('.overview-stop[data-place]').forEach(stop => {
+          stop.classList.toggle('is-visited',visited.has(stop.dataset.place));
+        });
+      }
+
+      const dailyPrimary = ['osaka','onomichi','onomichi','setoda','takamatsu','takamatsu','ogijima','shodoshima','shodoshima','osaka','osaka','osaka'];
+      const dailyCaptions = [
+        '上海浦东 → 关西机场 → 难波',
+        '难波 → 新大阪 → 福山 → 尾道海岸 → 向岛',
+        '千光寺山 → 文学小径 → 西国寺／净土寺',
+        '尾道港 ⇄ 濑户田港 → 耕三寺 → 盐町商店街',
+        '尾道 → 冈山 → 高松 → 玉藻公园 → 北滨 → 红灯塔',
+        '栗林公园 → 琴电 → 佛生山 → 法然寺',
+        '高松港 → 女木岛 → 男木岛 → 高松港',
+        '高松港 → 土庄港 → 土渊海峡 → 迷路之町 → 天使之路',
+        '土庄 → 橄榄公园 → 酱之乡／丸金酱油 → 土庄',
+        '土庄 → 高松 → 冈山 → 大阪难波 → 堀江',
+        '难波 → 梅田 → 中崎町／天神桥筋 → 心斋桥',
+        '难波 → 关西机场 → 上海浦东'
+      ];
+      const tripSegments = [
+        {label:'大阪',days:'1晚',flex:1},
+        {label:'尾道',days:'3晚',flex:3},
+        {label:'高松',days:'3晚',flex:3},
+        {label:'小豆岛',days:'2晚',flex:2},
+        {label:'大阪',days:'2晚',flex:2},
+        {label:'返程',days:'10/5',flex:1}
+      ];
+      const dayStays = [
+        {group:0,place:'今晚住：大阪 · 难波',detail:'建议南海难波站步行10分钟内 · 大阪第1/1晚',change:'入住',same:false},
+        {group:1,place:'今晚住：尾道',detail:'建议尾道站—港口之间 · 连住第1/3晚',change:'换住宿',same:false},
+        {group:1,place:'今晚住：尾道',detail:'不换酒店 · 连住第2/3晚',change:'连住',same:true},
+        {group:1,place:'今晚住：尾道',detail:'不换酒店 · 连住第3/3晚',change:'连住',same:true},
+        {group:2,place:'今晚住：高松',detail:'建议高松站—高松港之间 · 连住第1/3晚',change:'换住宿',same:false},
+        {group:2,place:'今晚住：高松',detail:'不换酒店 · 连住第2/3晚',change:'连住',same:true},
+        {group:2,place:'今晚住：高松',detail:'不换酒店 · 连住第3/3晚',change:'连住',same:true},
+        {group:3,place:'今晚住：小豆岛 · 土庄',detail:'建议土庄港／天使之路附近 · 连住第1/2晚',change:'换住宿',same:false},
+        {group:3,place:'今晚住：小豆岛 · 土庄',detail:'不换酒店 · 连住第2/2晚',change:'连住',same:true},
+        {group:4,place:'今晚住：大阪 · 难波',detail:'建议与首晚同区域或同一家酒店 · 连住第1/2晚',change:'换住宿',same:false},
+        {group:4,place:'今晚住：大阪 · 难波',detail:'不换酒店 · 连住第2/2晚',change:'连住',same:true},
+        {group:5,place:'今晚：返回上海',detail:'大阪退房 → 关西机场 · 12:20日本时间起飞',change:'退房',same:false}
+      ];
+
+      const mapData = {
+        overview: {
+          maxZoom: 9,
+          points: [
+            {id:'kix',label:'关西机场',c:[34.435,135.244],n:'A'},
+            {id:'osaka',label:'大阪',c:[34.672,135.501],n:'1'},
+            {id:'onomichi',label:'尾道',c:[34.409,133.205],n:'2'},
+            {id:'setoda',label:'濑户田',c:[34.304,133.089],n:'3',kind:'ferry'},
+            {id:'takamatsu',label:'高松',c:[34.350,134.048],n:'4'},
+            {id:'megijima',label:'女木岛',c:[34.389,134.052],n:'5',kind:'ferry'},
+            {id:'ogijima',label:'男木岛',c:[34.420,134.056],n:'6',kind:'ferry'},
+            {id:'shodoshima',label:'小豆岛',c:[34.486,134.186],n:'7',kind:'ferry'},
+            ...footprintPlaces.filter(p => p.group === 'history').map(p => ({...p,n:'✦',history:true}))
+          ],
+          routes: [
+            {color:'#17324d',coords:[[34.435,135.244],[34.672,135.501],[34.409,133.205],[34.666,133.918],[34.350,134.048]]},
+            {color:'#2d7f9d',dash:'8 7',coords:[[34.409,133.205],[34.304,133.089],[34.409,133.205]]},
+            {color:'#2d7f9d',dash:'8 7',coords:[[34.350,134.048],[34.389,134.052],[34.420,134.056],[34.350,134.048]]},
+            {color:'#2d7f9d',dash:'8 7',coords:[[34.350,134.048],[34.486,134.186],[34.350,134.048]]},
+            {color:'#17324d',coords:[[34.350,134.048],[34.666,133.918],[34.672,135.501],[34.435,135.244]]}
+          ],
+          routeBounds:[[34.25,133.00],[34.75,135.60]]
+        },
+        d1:{maxZoom:9,points:[{label:'上海浦东机场',c:[31.144,121.808],n:'1'},{label:'关西机场',c:[34.435,135.244],n:'2'},{id:'osaka',label:'难波',c:[34.666,135.501],n:'3'}],routes:[{color:'#d86f5d',dash:'8 8',coords:[[31.144,121.808],[34.435,135.244]]},{color:'#17324d',coords:[[34.435,135.244],[34.666,135.501]]}]},
+        d2:{points:[{id:'osaka',label:'难波',c:[34.666,135.501],n:'1'},{label:'新大阪',c:[34.733,135.500],n:'2'},{label:'福山',c:[34.489,133.362],n:'3'},{id:'onomichi',label:'尾道站／海岸',c:[34.405,133.193],n:'4'},{label:'向岛渡船口',c:[34.404,133.204],n:'5',kind:'ferry'}],routes:[{color:'#17324d',coords:[[34.666,135.501],[34.733,135.500],[34.489,133.362],[34.405,133.193]]},{color:'#2d7f9d',dash:'6 6',coords:[[34.405,133.193],[34.404,133.204]]}]},
+        d3:{points:[{id:'onomichi',label:'缆车山麓站',c:[34.411,133.202],n:'1'},{label:'千光寺山顶',c:[34.413,133.198],n:'2'},{label:'猫之细道',c:[34.411,133.201],n:'3'},{label:'西国寺',c:[34.414,133.209],n:'4'},{label:'净土寺',c:[34.412,133.213],n:'5'}],routes:[{color:'#e58a3a',dash:'4 6',coords:[[34.411,133.202],[34.413,133.198],[34.411,133.201],[34.414,133.209],[34.412,133.213]]}]},
+        d4:{points:[{id:'onomichi',label:'尾道港',c:[34.404,133.194],n:'1',kind:'ferry'},{id:'setoda',label:'濑户田港',c:[34.305,133.088],n:'2',kind:'ferry'},{label:'耕三寺／未来心之丘',c:[34.302,133.090],n:'3'},{label:'盐町商店街',c:[34.304,133.091],n:'4'}],routes:[{color:'#2d7f9d',dash:'8 7',coords:[[34.404,133.194],[34.305,133.088]]},{color:'#e58a3a',dash:'4 5',coords:[[34.305,133.088],[34.302,133.090],[34.304,133.091],[34.305,133.088]]}]},
+        d5:{points:[{id:'onomichi',label:'尾道',c:[34.405,133.193],n:'1'},{label:'冈山',c:[34.666,133.918],n:'2'},{id:'takamatsu',label:'高松站',c:[34.350,134.046],n:'3'},{label:'玉藻公园',c:[34.350,134.053],n:'4'},{label:'北滨 Alley',c:[34.352,134.059],n:'5'},{label:'红灯塔',c:[34.360,134.045],n:'6'}],routes:[{color:'#17324d',coords:[[34.405,133.193],[34.666,133.918],[34.350,134.046]]},{color:'#e58a3a',dash:'4 5',coords:[[34.350,134.046],[34.350,134.053],[34.352,134.059],[34.360,134.045]]}]},
+        d6:{points:[{label:'栗林公园',c:[34.329,134.044],n:'1'},{label:'瓦町',c:[34.339,134.052],n:'2'},{id:'takamatsu',label:'佛生山站',c:[34.284,134.043],n:'3'},{label:'法然寺',c:[34.280,134.056],n:'4'}],routes:[{color:'#e58a3a',dash:'4 5',coords:[[34.329,134.044],[34.339,134.052]]},{color:'#17324d',coords:[[34.339,134.052],[34.284,134.043]]},{color:'#e58a3a',dash:'4 5',coords:[[34.284,134.043],[34.280,134.056]]}]},
+        d7:{points:[{id:'takamatsu',label:'高松港',c:[34.353,134.048],n:'1',kind:'ferry'},{id:'megijima',label:'女木岛港',c:[34.389,134.052],n:'2',kind:'ferry'},{id:'ogijima',label:'男木岛港',c:[34.420,134.056],n:'3',kind:'ferry'},{label:'男木岛灯塔',c:[34.433,134.061],n:'4'}],routes:[{color:'#2d7f9d',dash:'8 7',coords:[[34.353,134.048],[34.389,134.052],[34.420,134.056],[34.353,134.048]]},{color:'#e58a3a',dash:'4 5',coords:[[34.420,134.056],[34.433,134.061]]}]},
+        d8:{points:[{id:'takamatsu',label:'高松港',c:[34.353,134.048],n:'1',kind:'ferry'},{id:'shodoshima',label:'土庄港',c:[34.486,134.176],n:'2',kind:'ferry'},{label:'土渊海峡',c:[34.484,134.186],n:'3'},{label:'迷路之町',c:[34.483,134.188],n:'4'},{label:'天使之路',c:[34.476,134.188],n:'5'}],routes:[{color:'#2d7f9d',dash:'8 7',coords:[[34.353,134.048],[34.486,134.176]]},{color:'#e58a3a',dash:'4 5',coords:[[34.486,134.176],[34.484,134.186],[34.483,134.188],[34.476,134.188]]}]},
+        d9:{points:[{id:'shodoshima',label:'土庄',c:[34.486,134.186],n:'1'},{label:'橄榄公园',c:[34.481,134.275],n:'2'},{label:'酱之乡',c:[34.470,134.312],n:'3'},{label:'丸金酱油纪念馆',c:[34.471,134.321],n:'4'},{label:'二十四瞳电影村（可选）',c:[34.440,134.321],n:'?'}],routes:[{color:'#66745a',coords:[[34.486,134.186],[34.481,134.275],[34.470,134.312],[34.471,134.321],[34.486,134.186]]}]},
+        d10:{points:[{id:'shodoshima',label:'土庄港',c:[34.486,134.176],n:'1',kind:'ferry'},{id:'takamatsu',label:'高松',c:[34.350,134.048],n:'2'},{label:'冈山',c:[34.666,133.918],n:'3'},{id:'osaka',label:'新大阪／难波',c:[34.672,135.501],n:'4'},{label:'堀江 Orange Street',c:[34.671,135.493],n:'5'}],routes:[{color:'#2d7f9d',dash:'8 7',coords:[[34.486,134.176],[34.350,134.048]]},{color:'#17324d',coords:[[34.350,134.048],[34.666,133.918],[34.672,135.501]]},{color:'#e58a3a',dash:'4 5',coords:[[34.672,135.501],[34.671,135.493]]}]},
+        d11:{points:[{id:'osaka',label:'难波',c:[34.666,135.501],n:'1'},{label:'梅田',c:[34.705,135.498],n:'2'},{label:'中崎町',c:[34.708,135.506],n:'3'},{label:'天神桥筋',c:[34.706,135.511],n:'4'},{label:'心斋桥',c:[34.675,135.501],n:'5'}],routes:[{color:'#17324d',coords:[[34.666,135.501],[34.705,135.498]]},{color:'#e58a3a',dash:'4 5',coords:[[34.705,135.498],[34.708,135.506],[34.706,135.511]]},{color:'#17324d',coords:[[34.706,135.511],[34.675,135.501]]}]},
+        d12:{maxZoom:9,points:[{id:'osaka',label:'难波',c:[34.666,135.501],n:'1'},{label:'关西机场',c:[34.435,135.244],n:'2'},{label:'上海浦东机场',c:[31.144,121.808],n:'3'}],routes:[{color:'#17324d',coords:[[34.666,135.501],[34.435,135.244]]},{color:'#d86f5d',dash:'8 8',coords:[[34.435,135.244],[31.144,121.808]]}]}
+      };
+
+      function persistVisited() {
+        store.set('setouchi-visited-v1', [...visited]);
+        renderVisitedTags();
+        refreshOverviewStops();
+        refreshMapMarkers();
+        refreshVisitButtons();
+      }
+
+      function toggleVisited(id) {
+        if (!id) return;
+        visited.has(id) ? visited.delete(id) : visited.add(id);
+        persistVisited();
+      }
+
+      function renderVisitedTags() {
+        const host = document.getElementById('visitedTags');
+        host.innerHTML = '';
+        footprintPlaces.forEach(place => {
+          const btn = document.createElement('button');
+          btn.className = `visited-tag${visited.has(place.id) ? ' on' : ''}`;
+          btn.textContent = place.label;
+          btn.setAttribute('aria-pressed', visited.has(place.id) ? 'true' : 'false');
+          btn.addEventListener('click', () => toggleVisited(place.id));
+          host.appendChild(btn);
+        });
+      }
+
+      function iconFor(point) {
+        const isVisited = point.id && visited.has(point.id);
+        const classes = ['map-pin'];
+        if (point.kind === 'ferry') classes.push('ferry');
+        if (isVisited) classes.push('visited');
+        return L.divIcon({
+          className:'map-pin-wrap',
+          html:`<div class="${classes.join(' ')}"><span>${isVisited ? '✦' : (point.n || '•')}</span></div>`,
+          iconSize:[30,30], iconAnchor:[15,28], popupAnchor:[0,-28]
+        });
+      }
+
+      function ensureMap(el) {
+        if (!el || mapInstances.has(el)) {
+          const existing = mapInstances.get(el);
+          if (existing) setTimeout(() => existing.map.invalidateSize(), 40);
+          return existing;
+        }
+        const key = el.dataset.mapKey;
+        const data = mapData[key];
+        if (!data || typeof L === 'undefined') {
+          el.innerHTML = '<div class="map-offline">地图需要联网加载。当前路线仍可通过下方文字查看。</div>';
+          return null;
+        }
+        const map = L.map(el, {scrollWheelZoom:false, zoomControl:true, attributionControl:true});
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom:18,
+          attribution:'&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        (data.routes || []).forEach(route => {
+          L.polyline(route.coords, {color:route.color || '#17324d', weight:3, opacity:.86, dashArray:route.dash || null, lineCap:'round'}).addTo(map);
+        });
+        const markers = [];
+        data.points.forEach(point => {
+          const marker = L.marker(point.c, {icon:iconFor(point)}).addTo(map).bindPopup(`<strong>${point.label}</strong>${point.history ? '<br><span style="color:#6c777b">历史足迹</span>' : ''}`);
+          markers.push({marker,point});
+        });
+        const bounds = data.routeBounds || data.points.filter(p => !p.history).map(p => p.c);
+        map.fitBounds(L.latLngBounds(bounds), {padding:[28,28], maxZoom:data.maxZoom || 14});
+        const state = {map,markers,key,data};
+        mapInstances.set(el,state);
+        setTimeout(() => map.invalidateSize(), 80);
+        return state;
+      }
+
+      function refreshMapMarkers() {
+        mapInstances.forEach(state => state.markers.forEach(item => item.marker.setIcon(iconFor(item.point))));
+      }
+
+      function routeFromDOM(timeline) {
+        return [...timeline.querySelectorAll('.slot')].map(slot => ({
+          time:slot.querySelector('.time')?.textContent.trim() || '',
+          title:slot.querySelector('.slot-title')?.textContent.trim() || '',
+          copy:slot.querySelector('.slot-copy')?.textContent.trim() || ''
+        }));
+      }
+
+      function makeSlot(item) {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.innerHTML = `<div class="time"></div><div class="slot-body"><div class="slot-title"></div><p class="slot-copy"></p></div><div class="slot-controls"><button class="slot-control move-up" aria-label="上移">↑</button><button class="slot-control move-down" aria-label="下移">↓</button><button class="slot-control remove-slot" aria-label="删除">×</button></div>`;
+        slot.querySelector('.time').textContent = item.time;
+        slot.querySelector('.slot-title').textContent = item.title;
+        slot.querySelector('.slot-copy').textContent = item.copy;
+        return slot;
+      }
+
+      function initRouteEditor(page, dayKey) {
+        const timeline = page.querySelector('.timeline');
+        const defaultRoute = routeFromDOM(timeline);
+        const saved = store.get(`setouchi-route-${dayKey}`, null);
+        if (saved && Array.isArray(saved)) {
+          timeline.innerHTML = '';
+          saved.forEach(item => timeline.appendChild(makeSlot(item)));
+        }
+        let editing = false;
+        const tools = document.createElement('div');
+        tools.className = 'route-tools';
+        tools.innerHTML = '<button class="tool-btn primary edit-route">编辑今日路线</button><button class="tool-btn add-route">＋ 新增一项</button><button class="tool-btn visit-day">☆ 标记已去</button><button class="tool-btn danger reset-route">恢复原计划</button>';
+        timeline.before(tools);
+        const editBtn = tools.querySelector('.edit-route');
+        const visitBtn = tools.querySelector('.visit-day');
+        visitButtons.set(dayKey,{button:visitBtn,id:dailyPrimary[Number(dayKey.slice(1))-1]});
+
+        const save = () => store.set(`setouchi-route-${dayKey}`, routeFromDOM(timeline));
+        const decorate = () => {
+          [...timeline.querySelectorAll('.slot')].forEach(slot => {
+            if (!slot.querySelector('.slot-controls')) {
+              const controls = document.createElement('div');
+              controls.className = 'slot-controls';
+              controls.innerHTML = '<button class="slot-control move-up" aria-label="上移">↑</button><button class="slot-control move-down" aria-label="下移">↓</button><button class="slot-control remove-slot" aria-label="删除">×</button>';
+              slot.appendChild(controls);
+            }
+            slot.querySelectorAll('.time,.slot-title,.slot-copy').forEach(field => {
+              field.contentEditable = editing ? 'true' : 'false';
+              field.addEventListener('input', save);
+            });
+            slot.querySelector('.move-up').onclick = () => { const prev = slot.previousElementSibling; if (prev) timeline.insertBefore(slot,prev); save(); };
+            slot.querySelector('.move-down').onclick = () => { const next = slot.nextElementSibling; if (next) timeline.insertBefore(next,slot); save(); };
+            slot.querySelector('.remove-slot').onclick = () => { slot.remove(); save(); };
+          });
+        };
+        const setEditing = value => {
+          editing = value;
+          timeline.classList.toggle('editing',editing);
+          editBtn.textContent = editing ? '完成编辑并保存' : '编辑今日路线';
+          decorate();
+          if (!editing) save();
+        };
+        editBtn.addEventListener('click', () => setEditing(!editing));
+        tools.querySelector('.add-route').addEventListener('click', () => {
+          const slot = makeSlot({time:'时间',title:'新增行程',copy:'点击这里填写路线、交通或预约信息。'});
+          timeline.appendChild(slot);
+          setEditing(true);
+          slot.querySelector('.time').focus();
+          save();
+        });
+        visitBtn.addEventListener('click', () => toggleVisited(dailyPrimary[Number(dayKey.slice(1))-1]));
+        tools.querySelector('.reset-route').addEventListener('click', () => {
+          if (!confirm('恢复这一日的原始行程？你做过的路线修改会被清除。')) return;
+          store.remove(`setouchi-route-${dayKey}`);
+          timeline.innerHTML = '';
+          defaultRoute.forEach(item => timeline.appendChild(makeSlot(item)));
+          setEditing(false);
+        });
+        decorate();
+      }
+
+      function refreshVisitButtons() {
+        visitButtons.forEach(({button,id}) => {
+          const on = visited.has(id);
+          button.textContent = on ? '✦ 已去过' : '☆ 标记已去';
+          button.classList.toggle('primary',on);
+        });
+      }
+
+      function initNotes(page, dayKey) {
+        const timeline = page.querySelector('.timeline');
+        const host = document.createElement('section');
+        host.className = 'personal-notes';
+        host.innerHTML = `<h3>我的打卡备注</h3><p>把小红书、Google、Instagram或当地人推荐的地点继续加进来。点击备注名称可直接在 Google 地图搜索。</p><div class="note-form"><select aria-label="来源"><option>小红书</option><option>Google</option><option>Instagram</option><option>当地推荐</option><option>海外网站</option><option>其他</option></select><input type="text" maxlength="80" placeholder="新增景点、餐厅或提醒" aria-label="打卡备注" /><button class="note-add" aria-label="添加备注">＋</button></div><div class="note-list"></div>`;
+        timeline.after(host);
+        const input = host.querySelector('input');
+        const select = host.querySelector('select');
+        const list = host.querySelector('.note-list');
+        let notes = store.get(`setouchi-notes-${dayKey}`, []);
+        const save = () => store.set(`setouchi-notes-${dayKey}`, notes);
+        const render = () => {
+          list.innerHTML = '';
+          if (!notes.length) { list.innerHTML = '<div class="note-empty">还没有个人备注，看到喜欢的帖子就加在这里。</div>'; return; }
+          notes.forEach(note => {
+            const item = document.createElement('div');
+            item.className = 'note-item';
+            const source = document.createElement('span');
+            source.className = 'note-source'; source.textContent = note.source;
+            const link = document.createElement('a');
+            link.className = 'note-text'; link.textContent = note.text; link.target = '_blank'; link.rel = 'noreferrer';
+            link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(note.text)}`;
+            const remove = document.createElement('button');
+            remove.className = 'note-remove'; remove.textContent = '×'; remove.setAttribute('aria-label','删除备注');
+            remove.addEventListener('click', () => { notes = notes.filter(n => n.id !== note.id); save(); render(); });
+            item.append(source,link,remove); list.appendChild(item);
+          });
+        };
+        const add = () => {
+          const text = input.value.trim(); if (!text) return;
+          notes.push({id:`${Date.now()}-${Math.random().toString(16).slice(2)}`,source:select.value,text});
+          input.value = ''; save(); render(); input.focus();
+        };
+        host.querySelector('.note-add').addEventListener('click',add);
+        input.addEventListener('keydown',e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+        render();
+      }
+
+      function injectDailyFeatures() {
+        dailyPages.forEach((page,index) => {
+          const day = index + 1;
+          const dayKey = `d${day}`;
+          page.dataset.day = dayKey;
+          const lede = page.querySelector('.lede');
+          const stay = dayStays[index];
+          const context = document.createElement('aside');
+          context.className = 'trip-context';
+          context.setAttribute('aria-label',`第${day}天住宿与全程位置`);
+          context.innerHTML = `<div class="trip-context-top"><span class="trip-day-index">TRIP ${pad(day)}/12</span><strong class="trip-stay">${stay.place}</strong><span class="trip-change${stay.same ? ' same' : ''}">${stay.change}</span></div><p class="trip-stay-detail">${stay.detail}</p><div class="trip-mini" aria-label="全程住宿顺序">${tripSegments.map((seg,segIndex) => `<span class="trip-mini-seg${segIndex === stay.group ? ' active' : ''}" style="flex:${seg.flex}"><b>${seg.label}</b><small>${seg.days}</small></span>`).join('')}</div>`;
+          const art = document.createElement('figure');
+          art.className = 'day-art';
+          art.innerHTML = `<img src="daily-art/day${pad(day)}.jpg" alt="${page.dataset.title}的原创日系旅行插画" loading="lazy" />`;
+          lede.after(context);
+          context.after(art);
+          const mapCard = document.createElement('div');
+          mapCard.className = 'map-card';
+          mapCard.innerHTML = `<div class="map-head"><div><strong>今日路线地图</strong><span>点击数字查看地点 · 可拖动缩放</span></div><div class="map-actions"><button class="map-action reset-day-map">重置视野</button></div></div><div class="journey-map" data-map-key="${dayKey}" aria-label="${page.dataset.title}当天路线地图"></div><div class="map-caption">${dailyCaptions[index]}</div>`;
+          art.after(mapCard);
+          mapCard.querySelector('.reset-day-map').addEventListener('click', () => {
+            const el = mapCard.querySelector('.journey-map');
+            const state = ensureMap(el); if (!state) return;
+            state.map.fitBounds(L.latLngBounds(state.data.points.map(p => p.c)), {padding:[26,26],maxZoom:state.data.maxZoom || 14});
+          });
+          initRouteEditor(page,dayKey);
+          initNotes(page,dayKey);
+        });
+        refreshVisitButtons();
+      }
+
+      injectDailyFeatures();
+      renderVisitedTags();
+      refreshOverviewStops();
+      drawOverviewRoute();
+      window.addEventListener('resize',drawOverviewRoute,{passive:true});
+
+      pages.forEach((page, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'toc-btn';
+        btn.innerHTML = `<span class="toc-no">${pad(index + 1)}</span><span class="toc-title">${page.dataset.title}</span>`;
+        btn.addEventListener('click', () => { show(index); closeDrawer(); });
+        toc.appendChild(btn);
+      });
+
+      function show(index) {
+        current = Math.max(0, Math.min(pages.length - 1, index));
+        pages.forEach((page, i) => {
+          page.classList.toggle('active', i === current);
+          page.setAttribute('aria-hidden', i === current ? 'false' : 'true');
+          if (i === current) page.scrollTop = 0;
+        });
+        pageCount.textContent = `${pad(current + 1)} / ${pad(pages.length)}`;
+        pageName.textContent = pages[current].dataset.title;
+        progressBar.style.width = `${((current + 1) / pages.length) * 100}%`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === pages.length - 1;
+        history.replaceState(null, '', `#p${current + 1}`);
+        setTimeout(() => pages[current].querySelectorAll('[data-map-key]').forEach(ensureMap), 40);
+      }
+
+      function openDrawer() { drawer.classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true'); closeBtn.focus(); }
+      function closeDrawer() { drawer.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.focus(); }
+
+      prevBtn.addEventListener('click', () => show(current - 1));
+      nextBtn.addEventListener('click', () => show(current + 1));
+      menuBtn.addEventListener('click', openDrawer);
+      closeBtn.addEventListener('click', closeDrawer);
+      drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && drawer.classList.contains('open')) return closeDrawer();
+        if (drawer.classList.contains('open') || e.target.matches('input,select,[contenteditable="true"]')) return;
+        if (e.key === 'ArrowLeft') show(current - 1);
+        if (e.key === 'ArrowRight') show(current + 1);
+      });
+
+      let startX = 0, startY = 0, tracking = false;
+      document.getElementById('pages').addEventListener('touchstart', e => {
+        if (e.touches.length !== 1 || e.target.closest('.journey-map,.note-form,[contenteditable="true"]')) { tracking = false; return; }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+      document.getElementById('pages').addEventListener('touchend', e => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) show(current + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+
+      show(current);
+    })();
+  </script>
+</body>
+</html>
